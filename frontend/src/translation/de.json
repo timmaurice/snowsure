@@ -111,6 +111,7 @@
       "no_snow": "Kein Schnee"
     },
     "freezing_level": "0 °C · {elevation}",
+    "freezing_max": "0 °C max. {elevation}",
     "freezing_below": "0 °C unter dem Tal",
     "freezing_above": "0 °C über dem Gipfel",
     "avalanche_old": "alter Bericht",

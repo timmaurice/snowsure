@@ -590,7 +590,12 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
       const freezing = toNumber(day.freezing_level);
       const tooltip = [
         weatherText(hass, day.conditions),
-        freezing !== null ? `0° ${formatNumber(freezing, hass, { maximumFractionDigits: 0 })} m` : '',
+        // SnowSure's flMax: the day's highest freezing level, not the one right now.
+        freezing !== null
+          ? localize(hass, 'card.freezing_max', {
+              elevation: `${formatNumber(freezing, hass, { maximumFractionDigits: 0 })} m`,
+            })
+          : '',
       ]
         .filter(Boolean)
         .join(' · ');
