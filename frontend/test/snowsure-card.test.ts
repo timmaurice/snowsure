@@ -193,7 +193,7 @@ describe('render', () => {
     expect(text(card, '.section-title .secondary')[0]).toBe('7.4 cm in 3 days');
     expect(text(card, '.confidence')).toEqual(['Low confidence']);
     const day = root(card).querySelector<HTMLElement>('.day')!;
-    expect(day.title).toBe('Slight snowfall · 0° 2,900 m');
+    expect(day.title).toBe('Slight snowfall · 0 °C max. 2,900 m');
   });
 
   it('shows enabled webcams in SnowSure order through the image proxy', async () => {
