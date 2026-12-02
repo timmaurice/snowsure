@@ -109,6 +109,14 @@ const TREND_ICONS: Record<string, string> = {
 
 const CM_PER_INCH = 2.54;
 
+const SNOW_SCALE_MIN = 20;
+const SNOW_SCALE_MAX = 50;
+
+/** One blue, darker per step of new snow (cm): under 10, 10, 25 and 50 and more. */
+export function snowShade(cm: number): number {
+  return cm >= 50 ? 0.9 : cm >= 25 ? 0.65 : cm >= 10 ? 0.45 : 0.25;
+}
+
 interface ScorePart {
   key: string;
   color: string;
@@ -678,8 +686,10 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
         0,
     );
     const total = amounts.reduce((sum, amount) => sum + amount, 0);
-    // A floor keeps a 0.3 cm drizzle from filling the whole bar.
-    const scale = Math.max(...amounts, 5);
+    // The bars top out at the week's biggest day, but never below 20 cm (2 cm
+    // of drizzle stays a stub) or above 50 cm (one storm does not flatten the
+    // rest); the shade tells the big days apart.
+    const scale = Math.min(Math.max(...amounts, SNOW_SCALE_MIN), SNOW_SCALE_MAX);
     const confidenceLabel = isAvailable(confidence) ? confidence.state : undefined;
     const bluebirdDays = this._bluebirdDays(resort);
 
@@ -721,7 +731,10 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           }</span
         >
         <span class="bar-track">
-          <span class="bar" style="height: ${Math.round((amount / scale) * 100)}%"></span>
+          <span
+            class="bar"
+            style="height: ${Math.round(Math.min(amount / scale, 1) * 100)}%; --bar-alpha: ${snowShade(amount)}"
+          ></span>
         </span>
         <span class="amount"
           >${

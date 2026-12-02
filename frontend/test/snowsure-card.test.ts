@@ -343,12 +343,26 @@ describe('render', () => {
     expect(text(card, '.stat-value')).toContain('78.0 cm');
   });
 
-  it('draws forecast_days bars, scaled to the biggest day', async () => {
+  it('draws forecast_days bars on a scale of at least 20 cm', async () => {
     const card = await mount({ device: DEVICE, forecast_days: 5 });
     const bars = Array.from(root(card).querySelectorAll<HTMLElement>('.bar'));
     expect(bars).toHaveLength(5);
-    expect(bars[2].style.height).toBe('100%');
+    // 6.9 cm is the biggest day, but 20 cm is the floor.
+    expect(bars[2].style.height).toBe('35%');
     expect(bars[1].style.height).toBe('0%');
+  });
+
+  it('caps the bar scale at 50 cm and shades the big days', async () => {
+    const hass = makeHass();
+    const forecast = hass.states['sensor.matterhorn_forecast'].attributes;
+    const amounts = [80, 30, 12, 4];
+    forecast.daily = (forecast.daily as Record<string, unknown>[]).map((day, i) =>
+      i < amounts.length ? { ...day, snowfall: amounts[i], snowfall_mid: amounts[i] } : day,
+    );
+    const card = await mount({ device: DEVICE, forecast_days: 4 }, hass);
+    const bars = Array.from(root(card).querySelectorAll<HTMLElement>('.bar'));
+    expect(bars.map((bar) => bar.style.height)).toEqual(['100%', '60%', '24%', '8%']);
+    expect(bars.map((bar) => bar.style.getPropertyValue('--bar-alpha'))).toEqual(['0.9', '0.65', '0.45', '0.25']);
   });
 
   it('draws max and min temperature lines with a label per day', async () => {
