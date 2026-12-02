@@ -7,8 +7,6 @@ from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.const import (
     CONF_COUNTRY,
@@ -22,7 +20,7 @@ from custom_components.snowsure.const import (
     DOMAIN,
 )
 
-from .conftest import RESORT_URL, RESORTS_URL, SLUG
+from .conftest import RESORT_URL, RESORTS_URL, SLUG, AiohttpClientMocker, MockConfigEntry
 
 
 async def _start(hass: HomeAssistant):

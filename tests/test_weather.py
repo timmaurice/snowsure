@@ -5,13 +5,11 @@ from __future__ import annotations
 from homeassistant.components.weather import DOMAIN as WEATHER_DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.const import DOMAIN
 from custom_components.snowsure.weather import condition
 
-from .conftest import SLUG
+from .conftest import SLUG, AiohttpClientMocker, MockConfigEntry
 
 
 async def test_weather_entity(hass: HomeAssistant, mock_api: AiohttpClientMocker, mock_entry: MockConfigEntry) -> None:

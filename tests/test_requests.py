@@ -6,13 +6,11 @@ from datetime import timedelta
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 from yarl import URL
 
 from custom_components.snowsure.const import API_URL, CONF_COUNTRY, CONF_RESORT, CONF_RESORT_NAME, DOMAIN
 
-from .conftest import BLUEBIRD_URL, SLUG, load_fixture
+from .conftest import BLUEBIRD_URL, SLUG, AiohttpClientMocker, MockConfigEntry, load_fixture
 
 OTHER = "zermatt-copy"
 
