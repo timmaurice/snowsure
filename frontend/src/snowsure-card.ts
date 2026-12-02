@@ -109,6 +109,13 @@ const TREND_ICONS: Record<string, string> = {
 
 const CM_PER_INCH = 2.54;
 
+interface ScorePart {
+  key: string;
+  color: string;
+  points: number;
+  max: number;
+}
+
 /**
  * SnowSure's score components, outermost ring first (the order and hues of
  * snowsure.ai), each filled to points / max.
@@ -144,6 +151,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   @state() private _band?: ForecastBand;
   /** Forecast day the mountain shows (index into the forecast); unset is now. */
   @state() private _day?: number;
+
+  @state() private _scoreOpen = false;
   /** The trail map dialog, while it is open: which map, and whether it is zoomed. */
   @state() private _trailMap?: { index: number; zoom: boolean };
   /** Where the user clicked to zoom (0..1 of the image), to scroll there afterwards. */
@@ -421,35 +430,76 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   }
 
   /**
-   * The score arc plus one ring per component, like snowsure.ai. Only when
-   * the sensor has the breakdown and its maxima (a closed resort has neither);
-   * the styles show it on a wide card only.
+   * SnowSure's score components with points and maximum, outermost ring
+   * first. Empty without the breakdown maxima (a closed resort has none).
    */
-  private _renderScoreRings(value: number, attributes: Record<string, unknown>): TemplateResult | undefined {
+  private _scoreParts(attributes: Record<string, unknown>): ScorePart[] {
     const points = attributes.breakdown as Record<string, number> | null | undefined;
     const maxima = attributes.breakdown_max as Record<string, number> | null | undefined;
-    const parts = SCORE_PARTS.filter(([key]) => typeof points?.[key] === 'number' && (maxima?.[key] ?? 0) > 0);
-    if (!parts.length) return undefined;
-    const hass = this.hass!;
-    const ring = (radius: number, width: number, color: string, share: number, label: string) => svg`
+    return SCORE_PARTS.filter(([key]) => typeof points?.[key] === 'number' && (maxima?.[key] ?? 0) > 0).map(
+      ([key, color]) => ({ key, color, points: points![key], max: maxima![key] }),
+    );
+  }
+
+  /** The score arc plus one ring per component, like snowsure.ai; the styles show it on a wide card only. */
+  private _renderScoreRings(value: number, parts: ScorePart[]): TemplateResult {
+    const ring = (radius: number, width: number, color: string, share: number) => svg`
       <circle class="track" cx="50" cy="50" r=${radius} stroke=${color} stroke-width=${width}></circle>
       <circle class="arc" cx="50" cy="50" r=${radius} stroke=${color} stroke-width=${width}
-        pathLength="100" stroke-dasharray="${Math.round(Math.min(Math.max(share, 0), 1) * 1000) / 10} 100">
-        <title>${label}</title>
-      </circle>`;
-    const number = (n: number) => formatNumber(n, hass, { maximumFractionDigits: 1 });
+        pathLength="100" stroke-dasharray="${Math.round(Math.min(Math.max(share, 0), 1) * 1000) / 10} 100"></circle>`;
     return html`<svg class="score-rings" viewBox="0 0 100 100" aria-hidden="true">
-      ${ring(47.5, 4.5, 'var(--score-color)', value / 100, `${localize(hass, 'card.score')}: ${number(value)} / 100`)}
-      ${parts.map(([key, color], index) =>
-        ring(
-          42 - index * 3.6,
-          2.6,
-          color,
-          points![key] / maxima![key],
-          `${localize(hass, `card.score_part.${key}`)}: ${number(points![key])} / ${number(maxima![key])}`,
-        ),
-      )}
+      ${ring(47.5, 4.5, 'var(--score-color)', value / 100)}
+      ${parts.map((part, index) => ring(42 - index * 3.6, 2.6, part.color, part.points / part.max))}
     </svg>`;
+  }
+
+  /** What makes up the score, opened by a click on the badge (snowsure.ai does the same). */
+  private _renderScoreDetails(score: HassEntity, parts: ScorePart[]): TemplateResult {
+    const hass = this.hass!;
+    const number = (n: number) => formatNumber(n, hass, { maximumFractionDigits: 1 });
+    return html`<div class="score-details" role="dialog" aria-label=${localize(hass, 'card.score_details')}>
+      <div class="title">${localize(hass, 'card.score_details')}</div>
+      <ul>
+        ${parts.map(
+          (part) =>
+            html`<li>
+              <span class="dot" style="background: ${part.color}"></span>
+              <span class="label">${localize(hass, `card.score_part.${part.key}`)}</span>
+              <span class="points">${number(part.points)} / ${number(part.max)}</span>
+            </li>`,
+        )}
+      </ul>
+      <button
+        class="history"
+        @click=${() => {
+          this._setScoreOpen(false);
+          this._moreInfo(score);
+        }}
+      >
+        ${localize(hass, 'card.score_history')}
+      </button>
+    </div>`;
+  }
+
+  private _onOutsideScore = (ev: Event): void => {
+    const inside = this.renderRoot.querySelectorAll('.score, .score-details');
+    if (!ev.composedPath().some((el) => [...inside].includes(el as Element))) this._setScoreOpen(false);
+  };
+
+  private _onScoreKey = (ev: KeyboardEvent): void => {
+    if (ev.key === 'Escape') this._setScoreOpen(false);
+  };
+
+  private _setScoreOpen(open: boolean): void {
+    this._scoreOpen = open;
+    const method = open ? 'addEventListener' : 'removeEventListener';
+    window[method]('click', this._onOutsideScore as EventListener, true);
+    window[method]('keydown', this._onScoreKey as EventListener);
+  }
+
+  disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this._setScoreOpen(false);
   }
 
   /** SnowSure's terms require the credit with a visible link wherever the data is shown. */
@@ -460,7 +510,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     const color = (score?.attributes.rating_color as string | undefined) || 'var(--primary-color)';
     const showScore = this._config!.show_score && scoreValue !== null;
     const trend = score?.attributes.trend as string | undefined;
-    const rings = showScore ? this._renderScoreRings(scoreValue!, score!.attributes) : undefined;
+    const parts = showScore ? this._scoreParts(score!.attributes) : [];
     const picture = image?.attributes.entity_picture as string | undefined;
     const background = this._config!.show_image && isAvailable(image) && picture ? picture : undefined;
 
@@ -501,12 +551,13 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
         ${
           showScore
             ? html`<button
-                class="score ${rings ? 'with-rings' : ''}"
+                class="score ${parts.length ? 'with-rings' : ''}"
                 style="--score-color: ${color}"
                 title=${localize(hass, 'card.score')}
-                @click=${() => this._moreInfo(score)}
+                aria-expanded=${parts.length ? String(this._scoreOpen) : nothing}
+                @click=${() => (parts.length ? this._setScoreOpen(!this._scoreOpen) : this._moreInfo(score))}
               >
-                ${rings ?? nothing}
+                ${parts.length ? this._renderScoreRings(scoreValue!, parts) : nothing}
                 <span class="score-value">${formatNumber(scoreValue!, hass, { maximumFractionDigits: 0 })}</span>
                 <span class="score-rating"
                   >${ratingText(this.hass, score?.attributes.rating as string | undefined)}</span
@@ -524,6 +575,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
             : nothing
         }
       </div>
+      ${this._scoreOpen && parts.length ? this._renderScoreDetails(score!, parts) : nothing}
     `;
   }
 

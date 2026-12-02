@@ -3,6 +3,7 @@
 }
 
 ha-card {
+  position: relative;
   height: 100%;
   box-sizing: border-box;
   // The layout follows the card's own width, not the screen's: a section
@@ -269,7 +270,76 @@ button {
   }
 }
 
+// The header clips its photo, so the score breakdown opens on the card,
+// right under the badge, instead of inside the header.
+.score-details {
+  position: absolute;
+  top: 96px;
+  right: 12px;
+  z-index: 10;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 12px;
+  border: 1px solid var(--divider-color);
+  border-radius: 8px;
+  background: var(--card-background-color, var(--ha-card-background, #fff));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  color: var(--primary-text-color);
+  font-size: 0.8rem;
+
+  .title {
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 0;
+    border-top: 1px solid var(--divider-color);
+  }
+
+  .dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .label {
+    flex: 1;
+  }
+
+  .points {
+    margin-left: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .history {
+    margin-top: 6px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary-color);
+    font: inherit;
+    cursor: pointer;
+  }
+}
+
 @container card (min-width: 420px) {
+  .score-details {
+    top: 128px;
+  }
+
   // 104px leaves the same 56px inside the rings as the plain 72px badge.
   .score.with-rings {
     width: 104px;
