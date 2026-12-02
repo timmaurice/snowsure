@@ -89,6 +89,11 @@ SENSORS: tuple[SnowsureSensorEntityDescription, ...] = (
             "tagline": d.get("tagline"),
             "trend": d.get("trend"),
             "breakdown": d.get("score_breakdown"),
+            "breakdown_max": d.get("score_breakdown_max"),
+            "top_driver": d.get("score_top_driver"),
+            "top_limiter": d.get("score_top_limiter"),
+            "skill_levels": d.get("score_skill_levels"),
+            "calculated_at": d.get("score_calculated_at"),
         },
     ),
     _depth(
@@ -243,7 +248,7 @@ class SnowsureSensor(SnowsureEntity, SensorEntity):
     # The daily forecast changes every refresh; keeping it out of the recorder
     # stops it from bloating the database with a copy per poll. The source
     # list is long and the same every time.
-    _unrecorded_attributes = frozenset({"daily", "breakdown", "advice", "sources"})
+    _unrecorded_attributes = frozenset({"daily", "breakdown", "breakdown_max", "skill_levels", "advice", "sources"})
 
     @property
     def native_value(self) -> Any:

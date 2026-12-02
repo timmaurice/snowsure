@@ -287,6 +287,39 @@ def test_parse_credits_without_a_block() -> None:
     assert parse_resort(_detail())["credits"] == []
 
 
+def test_score_explanation_and_skill_levels() -> None:
+    detail = _detail()
+    detail["snowSure"]["explanation"] = {
+        "components": [
+            {"key": "depth", "points": 8.8, "max": 10},
+            {"key": "recent", "points": 19.2, "max": 30},
+            "junk",
+        ],
+        "topDriver": {"key": "seasonTotal"},
+        "topLimiter": {"key": "recent"},
+    }
+    detail["snowSure"]["byPersona"] = {
+        "beginner": {"score": 65, "terrainSharePct": 11, "fit": "limited"},
+        "expert": {"score": 76, "terrainSharePct": None, "fit": "moderate"},
+    }
+    data = parse_resort(detail)
+    assert data["score_breakdown_max"] == {"depth": 10, "recent": 30}
+    assert data["score_top_driver"] == "seasonTotal"
+    assert data["score_top_limiter"] == "recent"
+    assert data["score_calculated_at"] == "2026-11-04T15:00:44.438Z"
+    assert data["score_skill_levels"] == {
+        "beginner": {"score": 65, "fit": "limited", "terrain_share": 11},
+        "expert": {"score": 76, "fit": "moderate", "terrain_share": None},
+    }
+
+
+def test_score_without_explanation_is_empty() -> None:
+    data = parse_resort(_detail())
+    assert data["score_breakdown_max"] is None
+    assert data["score_top_driver"] is None
+    assert data["score_skill_levels"] is None
+
+
 def test_resort_link_is_https_only() -> None:
     detail = _detail()
     detail["links"] = {"snowsure": "/resorts/matterhorn-ski-paradise"}

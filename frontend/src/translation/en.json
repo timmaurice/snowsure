@@ -43,6 +43,15 @@
     "zoom_out": "Click to zoom out",
     "webcams": "Webcams",
     "no_webcams": "No webcams",
+    "score_details": "What makes up the score",
+    "score_history": "History",
+    "score_part": {
+      "recent": "Recent snowfall",
+      "forecast": "Forecast",
+      "historic": "Season vs. history",
+      "seasonTotal": "Season-to-date snowfall",
+      "depth": "Base depth"
+    },
     "trend": {
       "improving": "improving",
       "stable": "stable",

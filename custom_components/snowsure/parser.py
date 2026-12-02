@@ -100,6 +100,8 @@ def parse_resort(
     by_elevation = _dict(detail.get("conditionsByElevation"))
     operations = _dict(detail.get("operations"))
     score = _dict(detail.get("snowSure"))
+    explanation = _dict(score.get("explanation"))
+    score_parts = [c for c in explanation.get("components") or [] if isinstance(c, dict)]
     current = _dict(detail.get("currentConditions"))
     forecast = _dict(detail.get("forecast"))
     links = _dict(detail.get("links"))
@@ -168,6 +170,21 @@ def parse_resort(
         "tagline": _str(score.get("tagline")),
         "trend": _str(score.get("trend")),
         "score_breakdown": _dict(score.get("breakdown")) or None,
+        "score_calculated_at": _str(score.get("calculatedAt")),
+        "score_breakdown_max": {c["key"]: _num(c.get("max")) for c in score_parts if isinstance(c.get("key"), str)}
+        or None,
+        "score_top_driver": _str(_dict(explanation.get("topDriver")).get("key")),
+        "score_top_limiter": _str(_dict(explanation.get("topLimiter")).get("key")),
+        "score_skill_levels": {
+            level: {
+                "score": _int(fit.get("score")),
+                "fit": _str(fit.get("fit")),
+                "terrain_share": _num(fit.get("terrainSharePct")),
+            }
+            for level, fit in _dict(score.get("byPersona")).items()
+            if isinstance(fit, dict)
+        }
+        or None,
         # Snow depth
         "depth_base": depth_at("base"),
         "depth_mid": depth_at("mid"),
