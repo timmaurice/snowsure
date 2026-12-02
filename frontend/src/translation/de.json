@@ -43,6 +43,13 @@
     "zoom_out": "Zum Verkleinern klicken",
     "webcams": "Webcams",
     "no_webcams": "Keine Webcams",
+    "score_part": {
+      "recent": "Neuschnee zuletzt",
+      "forecast": "Prognose",
+      "historic": "Saison im Vergleich",
+      "seasonTotal": "Saisonschnee bisher",
+      "depth": "Schneehöhe"
+    },
     "trend": {
       "improving": "steigend",
       "stable": "stabil",

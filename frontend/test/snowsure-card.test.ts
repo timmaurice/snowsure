@@ -165,6 +165,32 @@ describe('render', () => {
     expect(text(card, '.weather-text')).toEqual(['Volcanic ash']);
   });
 
+  it('draws a ring per score component when the maxima are known', async () => {
+    const hass = makeHass();
+    Object.assign(hass.states['sensor.matterhorn_score'].attributes, {
+      breakdown: { depth: 4.4, recent: 5, seasonTotal: 8.1, forecast: 0.9, historic: 20 },
+      breakdown_max: { depth: 10, recent: 30, seasonTotal: 15, forecast: 25, historic: 20 },
+    });
+    const card = await mount({ device: DEVICE }, hass);
+    expect(root(card).querySelector('.score')!.classList.contains('with-rings')).toBe(true);
+    const arcs = [...root(card).querySelectorAll('.score-rings .arc')];
+    expect(arcs.map((arc) => arc.querySelector('title')!.textContent)).toEqual([
+      'SnowSure score: 33 / 100',
+      'Recent snowfall: 5 / 30',
+      'Forecast: 0.9 / 25',
+      'Season vs. history: 20 / 20',
+      'Season-to-date snowfall: 8.1 / 15',
+      'Base depth: 4.4 / 10',
+    ]);
+    expect(arcs[4].getAttribute('stroke-dasharray')).toBe('54 100');
+  });
+
+  it('keeps the plain ring without the breakdown maxima', async () => {
+    const card = await mount({ device: DEVICE });
+    expect(root(card).querySelector('.score-rings')).toBeNull();
+    expect(root(card).querySelector('.score')!.classList.contains('with-rings')).toBe(false);
+  });
+
   it('shows the score trend', async () => {
     const card = await mount({ device: DEVICE });
     const trend = root(card).querySelector('.trend') as unknown as { icon: string; className: string };

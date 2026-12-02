@@ -109,6 +109,18 @@ const TREND_ICONS: Record<string, string> = {
 
 const CM_PER_INCH = 2.54;
 
+/**
+ * SnowSure's score components, outermost ring first (the order and hues of
+ * snowsure.ai), each filled to points / max.
+ */
+const SCORE_PARTS: [string, string][] = [
+  ['recent', 'var(--light-blue-color, #03a9f4)'],
+  ['forecast', 'var(--blue-color, #2196f3)'],
+  ['historic', 'var(--amber-color, #ffc107)'],
+  ['seasonTotal', 'var(--purple-color, #926bc7)'],
+  ['depth', 'var(--red-color, #f44336)'],
+];
+
 /** What the mountain picture shows, so tiles and the weather row leave it out while it is on. */
 const MOUNTAIN_STATS: StatKey[] = ['depth_base', 'depth_mid', 'depth_summit', 'temperature_base', 'temperature_summit'];
 
@@ -408,6 +420,38 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     `;
   }
 
+  /**
+   * The score arc plus one ring per component, like snowsure.ai. Only when
+   * the sensor has the breakdown and its maxima (a closed resort has neither);
+   * the styles show it on a wide card only.
+   */
+  private _renderScoreRings(value: number, attributes: Record<string, unknown>): TemplateResult | undefined {
+    const points = attributes.breakdown as Record<string, number> | null | undefined;
+    const maxima = attributes.breakdown_max as Record<string, number> | null | undefined;
+    const parts = SCORE_PARTS.filter(([key]) => typeof points?.[key] === 'number' && (maxima?.[key] ?? 0) > 0);
+    if (!parts.length) return undefined;
+    const hass = this.hass!;
+    const ring = (radius: number, width: number, color: string, share: number, label: string) => svg`
+      <circle class="track" cx="50" cy="50" r=${radius} stroke=${color} stroke-width=${width}></circle>
+      <circle class="arc" cx="50" cy="50" r=${radius} stroke=${color} stroke-width=${width}
+        pathLength="100" stroke-dasharray="${Math.round(Math.min(Math.max(share, 0), 1) * 1000) / 10} 100">
+        <title>${label}</title>
+      </circle>`;
+    const number = (n: number) => formatNumber(n, hass, { maximumFractionDigits: 1 });
+    return html`<svg class="score-rings" viewBox="0 0 100 100" aria-hidden="true">
+      ${ring(47.5, 4.5, 'var(--score-color)', value / 100, `${localize(hass, 'card.score')}: ${number(value)} / 100`)}
+      ${parts.map(([key, color], index) =>
+        ring(
+          42 - index * 3.6,
+          2.6,
+          color,
+          points![key] / maxima![key],
+          `${localize(hass, `card.score_part.${key}`)}: ${number(points![key])} / ${number(maxima![key])}`,
+        ),
+      )}
+    </svg>`;
+  }
+
   /** SnowSure's terms require the credit with a visible link wherever the data is shown. */
   private _renderHeader(name: string, resort: ResortEntities): TemplateResult {
     const hass = this.hass!;
@@ -416,6 +460,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     const color = (score?.attributes.rating_color as string | undefined) || 'var(--primary-color)';
     const showScore = this._config!.show_score && scoreValue !== null;
     const trend = score?.attributes.trend as string | undefined;
+    const rings = showScore ? this._renderScoreRings(scoreValue!, score!.attributes) : undefined;
     const picture = image?.attributes.entity_picture as string | undefined;
     const background = this._config!.show_image && isAvailable(image) && picture ? picture : undefined;
 
@@ -456,11 +501,12 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
         ${
           showScore
             ? html`<button
-                class="score"
+                class="score ${rings ? 'with-rings' : ''}"
                 style="--score-color: ${color}"
                 title=${localize(hass, 'card.score')}
                 @click=${() => this._moreInfo(score)}
               >
+                ${rings ?? nothing}
                 <span class="score-value">${formatNumber(scoreValue!, hass, { maximumFractionDigits: 0 })}</span>
                 <span class="score-rating"
                   >${ratingText(this.hass, score?.attributes.rating as string | undefined)}</span

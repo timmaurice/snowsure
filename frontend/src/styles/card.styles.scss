@@ -247,6 +247,41 @@ button {
   position: relative;
 }
 
+// Drawn only on a wide card; a narrow one keeps the plain border ring.
+.score-rings {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+  }
+
+  .track {
+    opacity: 0.2;
+  }
+
+  .arc {
+    stroke-linecap: round;
+  }
+}
+
+@container card (min-width: 420px) {
+  // 104px leaves the same 56px inside the rings as the plain 72px badge.
+  .score.with-rings {
+    width: 104px;
+    height: 104px;
+    border: none;
+
+    .score-rings {
+      display: block;
+    }
+  }
+}
+
 .trend {
   position: absolute;
   bottom: -6px;
