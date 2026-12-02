@@ -24,7 +24,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import SnowsureConfigEntry, SnowsureCoordinator
+from .coordinator import SnowsureConfigEntry
 from .entity import SnowsureEntity
 
 PARALLEL_UPDATES = 0
@@ -121,9 +121,6 @@ class SnowsureWeather(SnowsureEntity, WeatherEntity):
     _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
     _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
     _attr_supported_features = WeatherEntityFeature.FORECAST_DAILY
-
-    def __init__(self, coordinator: SnowsureCoordinator, description: EntityDescription) -> None:
-        super().__init__(coordinator, description)
 
     @property
     def condition(self) -> str | None:

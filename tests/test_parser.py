@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import copy
 
-from custom_components.snowsure.parser import parse_avalanche, parse_credits, parse_resort, parse_trail_maps
+from custom_components.snowsure.parser import (
+    parse_avalanche,
+    parse_credits,
+    parse_resort,
+    parse_trail_maps,
+    parse_webcams,
+)
 
 from .conftest import load_fixture
 
@@ -279,3 +285,72 @@ def test_parse_credits_without_a_block() -> None:
     assert parse_credits(None) == []
     assert parse_credits({"upstream": None}) == []
     assert parse_resort(_detail())["credits"] == []
+
+
+def test_score_explanation_and_skill_levels() -> None:
+    detail = _detail()
+    detail["snowSure"]["explanation"] = {
+        "components": [
+            {"key": "depth", "points": 8.8, "max": 10},
+            {"key": "recent", "points": 19.2, "max": 30},
+            "junk",
+        ],
+        "topDriver": {"key": "seasonTotal"},
+        "topLimiter": {"key": "recent"},
+    }
+    detail["snowSure"]["byPersona"] = {
+        "beginner": {"score": 65, "terrainSharePct": 11, "fit": "limited"},
+        "expert": {"score": 76, "terrainSharePct": None, "fit": "moderate"},
+    }
+    data = parse_resort(detail)
+    assert data["score_breakdown_max"] == {"depth": 10, "recent": 30}
+    assert data["score_top_driver"] == "seasonTotal"
+    assert data["score_top_limiter"] == "recent"
+    assert data["score_calculated_at"] == "2026-11-04T15:00:44.438Z"
+    assert data["score_skill_levels"] == {
+        "beginner": {"score": 65, "fit": "limited", "terrain_share": 11},
+        "expert": {"score": 76, "fit": "moderate", "terrain_share": None},
+    }
+
+
+def test_score_without_explanation_is_empty() -> None:
+    data = parse_resort(_detail())
+    assert data["score_breakdown_max"] is None
+    assert data["score_top_driver"] is None
+    assert data["score_skill_levels"] is None
+
+
+def test_resort_link_is_https_only() -> None:
+    detail = _detail()
+    detail["links"] = {"snowsure": "/resorts/matterhorn-ski-paradise"}
+    # A relative or http link would make Home Assistant reject the device.
+    assert parse_resort(detail)["url"] == f"https://www.snowsure.ai/resorts/{detail['slug']}"
+
+
+def test_daily_values_are_typed() -> None:
+    detail = _detail()
+    day = detail["forecast"]["daily"][0]
+    day.update(snowfall="4.5", precipProb="30", code="73", flMax=2770.4, conditions=3)
+    parsed = parse_resort(detail)["forecast_daily"][0]
+    assert parsed["snowfall"] == 4.5
+    assert parsed["precipitation_probability"] == 30
+    assert parsed["weather_code"] == 73
+    assert parsed["freezing_level"] == 2770
+    assert parsed["conditions"] is None
+
+
+def test_webcams_and_trail_maps_dedupe_by_key() -> None:
+    cams = parse_webcams(
+        [
+            {"name": "Summit Cam", "type": "image", "url": "https://example.com/a.jpg"},
+            {"name": "Summit-Cam", "type": "image", "url": "https://example.com/b.jpg"},
+        ]
+    )
+    assert [cam["name"] for cam in cams] == ["Summit Cam"]
+    maps = parse_trail_maps(
+        [
+            {"type": "hosted", "label": "Winter Map", "url": "https://example.com/a.webp"},
+            {"type": "hosted", "label": "Winter-Map", "url": "https://example.com/b.webp"},
+        ]
+    )
+    assert [m["label"] for m in maps] == ["Winter Map"]

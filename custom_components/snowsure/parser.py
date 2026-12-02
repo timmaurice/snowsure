@@ -18,24 +18,6 @@ from homeassistant.util import slugify
 
 from .const import BASE_URL, RECOMMENDED_WEBCAMS
 
-# The daily forecast is exposed as an attribute, so only what the card and
-# templates need survives - one day of the raw payload has ~20 fields.
-_DAILY_FIELDS = {
-    "date": "date",
-    "snowfall": "snowfall",
-    "snowfallLoCm": "snowfall_low",
-    "snowfallHiCm": "snowfall_high",
-    "tempMin": "temp_min",
-    "tempMax": "temp_max",
-    "precipProb": "precipitation_probability",
-    "code": "weather_code",
-    "conditions": "conditions",
-    "flMax": "freezing_level",
-    "precip": "precipitation",
-    "wind": "wind_speed",
-    "windDirection": "wind_bearing",
-}
-
 
 def _dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
@@ -61,6 +43,27 @@ def _int(value: Any) -> int | None:
 
 def _str(value: Any) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+# The daily forecast is exposed as an attribute, so only what the card and
+# templates need survives - one day of the raw payload has ~20 fields. Each
+# value is read with its type, so a string from the API never reaches a
+# comparison in the calendar or the powder alarm.
+_DAILY_FIELDS = {
+    "date": ("date", _str),
+    "snowfall": ("snowfall", _num),
+    "snowfallLoCm": ("snowfall_low", _num),
+    "snowfallHiCm": ("snowfall_high", _num),
+    "tempMin": ("temp_min", _num),
+    "tempMax": ("temp_max", _num),
+    "precipProb": ("precipitation_probability", _int),
+    "code": ("weather_code", _int),
+    "conditions": ("conditions", _str),
+    "flMax": ("freezing_level", _int),
+    "precip": ("precipitation", _num),
+    "wind": ("wind_speed", _num),
+    "windDirection": ("wind_bearing", _int),
+}
 
 
 def _resolved(envelope: Any) -> Any:
@@ -97,6 +100,8 @@ def parse_resort(
     by_elevation = _dict(detail.get("conditionsByElevation"))
     operations = _dict(detail.get("operations"))
     score = _dict(detail.get("snowSure"))
+    explanation = _dict(score.get("explanation"))
+    score_parts = [c for c in explanation.get("components") or [] if isinstance(c, dict)]
     current = _dict(detail.get("currentConditions"))
     forecast = _dict(detail.get("forecast"))
     links = _dict(detail.get("links"))
@@ -124,7 +129,7 @@ def parse_resort(
 
     horizon = _int(forecast.get("forecastHorizonDays")) or 7
     daily = [
-        {target: day.get(source) for source, target in _DAILY_FIELDS.items()}
+        {target: read(day.get(source)) for source, (target, read) in _DAILY_FIELDS.items()}
         for day in forecast.get("daily") or []
         if isinstance(day, dict)
     ][:horizon]
@@ -143,7 +148,7 @@ def parse_resort(
         "name": _str(detail.get("name")) or slug,
         "country": _str(detail.get("country")),
         "region": _str(detail.get("region")),
-        "url": _str(links.get("snowsure")) or f"{BASE_URL}/resorts/{slug}",
+        "url": _https(links.get("snowsure")) or f"{BASE_URL}/resorts/{slug}",
         "website": _str(links.get("website")),
         "latitude": _num(_dict(detail.get("coordinates")).get("lat")),
         "longitude": _num(_dict(detail.get("coordinates")).get("lng")),
@@ -165,6 +170,21 @@ def parse_resort(
         "tagline": _str(score.get("tagline")),
         "trend": _str(score.get("trend")),
         "score_breakdown": _dict(score.get("breakdown")) or None,
+        "score_calculated_at": _str(score.get("calculatedAt")),
+        "score_breakdown_max": {c["key"]: _num(c.get("max")) for c in score_parts if isinstance(c.get("key"), str)}
+        or None,
+        "score_top_driver": _str(_dict(explanation.get("topDriver")).get("key")),
+        "score_top_limiter": _str(_dict(explanation.get("topLimiter")).get("key")),
+        "score_skill_levels": {
+            level: {
+                "score": _int(fit.get("score")),
+                "fit": _str(fit.get("fit")),
+                "terrain_share": _num(fit.get("terrainSharePct")),
+            }
+            for level, fit in _dict(score.get("byPersona")).items()
+            if isinstance(fit, dict)
+        }
+        or None,
         # Snow depth
         "depth_base": depth_at("base"),
         "depth_mid": depth_at("mid"),
@@ -318,9 +338,11 @@ def parse_webcams(raw: Any) -> list[dict[str, str | None]]:
         name = _str(cam.get("name"))
         page = _https(cam.get("url")) or _https(cam.get("embedUrl"))
         image = _live_image(cam.get("type"), page) or _https(cam.get("thumbnailUrl"))
-        if not name or not image or name in seen:
+        # The key, not the name, is the entity's unique_id: "Summit Cam" and
+        # "Summit-Cam" would collide.
+        if not name or not image or webcam_key(name) in seen:
             continue
-        seen.add(name)
+        seen.add(webcam_key(name))
         cams.append({"name": name, "image_url": image, "page_url": page, "credit": _str(cam.get("credit"))})
     return cams
 
@@ -339,9 +361,9 @@ def parse_trail_maps(raw: Any) -> list[dict[str, Any]]:
             continue
         label = _str(item.get("label"))
         image = _https(item.get("url"))
-        if not label or not image or label in seen:
+        if not label or not image or slugify(label) in seen:
             continue
-        seen.add(label)
+        seen.add(slugify(label))
         maps.append(
             {
                 "label": label,
