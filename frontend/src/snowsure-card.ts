@@ -689,7 +689,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
               ${daysTpl} ${chartTpl}
             </button>`
       }
-      ${bands.length > 1 ? this._renderBandSwitch(bands, band, elevations, inches) : nothing}
+      ${bands.length > 1 ? this._renderBandSwitch(bands, band, point, elevations, inches) : nothing}
     `;
   }
 
@@ -732,6 +732,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   private _renderBandSwitch(
     bands: ForecastBand[],
     active: ForecastBand | undefined,
+    point: ForecastBand,
     elevations: Partial<Record<ForecastBand, number>>,
     imperial: boolean,
   ): TemplateResult {
@@ -746,20 +747,28 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           ><ha-icon icon="mdi:snowflake"></ha-icon
           ><span class="band-label-text">${localize(hass, 'card.snowfall_at')}</span></span
         >
-        ${bands.map(
-          (band) => html`
+        ${bands.map((band) => {
+          // The temperature lines are SnowSure's forecast point only; mark its band.
+          const temps =
+            band === point ? localize(hass, 'card.temperatures_at', { height: height(elevations[band]!) }) : '';
+          const label = [`${localize(hass, `card.band.${band}`)} ${height(elevations[band]!)}`, temps]
+            .filter(Boolean)
+            .join(' · ');
+          return html`
             <button
               type="button"
               class="band ${band === active ? 'active' : ''}"
-              title=${`${localize(hass, `card.band.${band}`)} ${height(elevations[band]!)}`}
+              title=${label}
+              aria-label=${label}
               aria-pressed=${band === active ? 'true' : 'false'}
               @click=${() => (this._band = band)}
             >
               <span class="band-name">${localize(hass, `card.band.${band}`)}</span>
               <span class="band-height">${height(elevations[band]!)}</span>
+              ${temps ? html`<ha-icon class="band-temp" icon="mdi:thermometer"></ha-icon>` : nothing}
             </button>
-          `,
-        )}
+          `;
+        })}
       </div>
     `;
   }

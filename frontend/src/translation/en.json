@@ -35,6 +35,7 @@
       "summit": "Summit"
     },
     "snowfall_at": "Snowfall at",
+    "temperatures_at": "Temperatures at {height}",
     "today": "Today",
     "trail_map": "Trail map",
     "open_in_new_tab": "Open in new tab",
