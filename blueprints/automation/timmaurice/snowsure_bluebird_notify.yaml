@@ -1,0 +1,76 @@
+blueprint:
+  name: SnowSure - Notify on a bluebird day
+  description: >-
+    Sends a notification when a SnowSure resort gets a new bluebird day: a
+    clear, dry day after new snow within the coming week.
+    Triggers on the day itself, so it fires once per new bluebird day and
+    again only when another day takes its place, not on every refresh or
+    restart. Optionally require more new snow than the sensor's own 5 cm.
+  domain: automation
+  source_url: https://github.com/timmaurice/snowsure/blob/main/blueprints/automation/timmaurice/snowsure_bluebird_notify.yaml
+  input:
+    bluebird_sensors:
+      name: Bluebird day sensors
+      description: The "Bluebird day" binary sensors of the resorts to watch.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            integration: snowsure
+            domain: binary_sensor
+    min_fresh_snow:
+      name: Minimum new snow
+      description: >-
+        Only notify when at least this much new snow fell before the sunny
+        day. Leave at 0 to notify for every bluebird day.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 1
+          mode: box
+          unit_of_measurement: cm
+    notify_action:
+      name: Notification action
+      description: >-
+        The action(s) that send the notification. Use the `title` and
+        `message` variables of this blueprint in the action's data, e.g.
+        `title: "{{ title }}"` and `message: "{{ message }}"`.
+      selector:
+        action:
+
+mode: queued
+max_exceeded: silent
+
+variables:
+  min_fresh_snow: !input min_fresh_snow
+  resort: >-
+    {{ device_attr(trigger.entity_id, 'name_by_user') or device_attr(trigger.entity_id, 'name')
+    or trigger.to_state.name }}
+  day: '{{ trigger.to_state.attributes.date }}'
+  fresh_snow: '{{ trigger.to_state.attributes.fresh_snow }}'
+  title: 'Bluebird day at {{ resort }}'
+  message: >-
+    {{ (day | as_datetime).strftime('%A, %d %B') if day | as_datetime is not none else day }}:
+    sun after {{ fresh_snow | float(0) | round(0) | int }} cm new snow.
+
+triggers:
+  # The attribute "date" is the first bluebird day; it changes when a new
+  # one appears, and the state alone would miss a second day while it is on.
+  - trigger: state
+    entity_id: !input bluebird_sensors
+    attribute: date
+
+conditions:
+  # Not on start-up or when the sensor comes back from unavailable.
+  - condition: template
+    value_template: >-
+      {{ trigger.from_state is not none
+      and trigger.from_state.state not in ['unavailable', 'unknown']
+      and trigger.to_state.state == 'on'
+      and trigger.to_state.attributes.date is not none }}
+  - condition: template
+    value_template: '{{ trigger.to_state.attributes.fresh_snow | float(0) >= min_fresh_snow | float(0) }}'
+
+actions: !input notify_action
