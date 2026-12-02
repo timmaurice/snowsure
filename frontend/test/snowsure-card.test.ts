@@ -416,6 +416,16 @@ describe('render', () => {
     expect(text(card, '.section-title .secondary')[0]).toBe('13.5 cm in 3 days');
   });
 
+  it('marks the band the temperature lines belong to, whichever band is picked', async () => {
+    const card = await mount({ device: DEVICE, forecast_days: 3 });
+    root(card).querySelectorAll<HTMLButtonElement>('.band')[2].click();
+    await card.updateComplete;
+    const buttons = Array.from(root(card).querySelectorAll('button.band'));
+    expect(buttons.map((b) => !!b.querySelector('.band-temp'))).toEqual([false, true, false]);
+    expect(buttons[1].getAttribute('aria-label')).toBe('Mid 2,723 m · Temperatures at 2,723 m');
+    expect(buttons[2].getAttribute('aria-label')).toBe('Summit 3,883 m');
+  });
+
   it('exposes the band switch as buttons with a pressed state', async () => {
     const card = await mount({ device: DEVICE, forecast_days: 3 });
     const group = root(card).querySelector('.band-switch')!;

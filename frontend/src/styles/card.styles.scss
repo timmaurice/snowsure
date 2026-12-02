@@ -581,6 +581,17 @@ button {
   opacity: 0.75;
 }
 
+// The temperature lines belong to this band (SnowSure's forecast point).
+.band-temp {
+  // Sits on the text without making the chip taller.
+  --mdc-icon-size: 13px;
+  display: inline-flex;
+  align-self: center;
+  height: 13px;
+  margin: -2px -5px -2px -3px;
+  opacity: 0.75;
+}
+
 // Forecast: one column per day, snowfall bars in the background, max/min
 // temperature lines drawn over them (.temp-chart covers the bar area).
 .forecast {

@@ -35,6 +35,7 @@
       "summit": "Berg"
     },
     "snowfall_at": "Neuschnee auf",
+    "temperatures_at": "Temperaturen auf {height}",
     "today": "Heute",
     "trail_map": "Pistenplan",
     "open_in_new_tab": "In neuem Tab öffnen",

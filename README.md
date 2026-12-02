@@ -159,7 +159,7 @@ The card follows its own width, and a compact variant and a compare card sit nex
 
 - **The mountain**: Snow depth and temperature at valley and summit, the 0 °C line from those temperatures, and the avalanche danger as the EAWS diamond. It replaces the depth tiles and the temperatures in the weather row.
 - **A day on the mountain**: Tapping a day in the forecast shows that day on the mountain: new snow at valley, mid and summit, SnowSure's freezing level for the day and its temperatures. Tap it again, or the date badge, to go back to now.
-- **Snowfall at three heights**: SnowSure's daily forecast is for one point, usually mid-mountain. The switch under the bars shows valley, mid or summit, each with its height; `forecast_band` picks where it starts. SnowSure has one temperature series only, so the temperature lines stay.
+- **Snowfall at three heights**: SnowSure's daily forecast is for one point, usually mid-mountain. The switch under the bars shows valley, mid or summit, each with its height; `forecast_band` picks where it starts. SnowSure has one temperature series only, so the temperature lines stay; a thermometer marks the height they belong to.
 - **Kaiserwetter**: Days from the integration's sensor get a sun and a golden column in the forecast, a chip in the header for today or tomorrow, and a blue sky when picked on the mountain.
 - **Forecast trend**: An arrow beside the forecast total shows how the 7-day forecast moved since yesterday.
 - **Trail maps**: The trail map opens in a dialog over the dashboard; ctrl/cmd-click opens it in a new tab. Android's WebView, and so the companion app, cannot show PDFs inline — use the new-tab button there.
