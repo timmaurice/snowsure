@@ -113,7 +113,7 @@ const SNOW_SCALE_MIN = 20;
 const SNOW_SCALE_MAX = 50;
 
 /** One blue, darker per step of new snow (cm): under 10, 10, 25 and 50 and more. */
-export function snowShade(cm: number): number {
+function snowShade(cm: number): number {
   return cm >= 50 ? 0.9 : cm >= 25 ? 0.65 : cm >= 10 ? 0.45 : 0.25;
 }
 
