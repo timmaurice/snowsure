@@ -1,6 +1,6 @@
 {
   "name": "snowsure-card",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "A Lovelace card for SnowSure ski resort conditions and snow forecasts.",
   "homepage": "https://github.com/timmaurice/snowsure#readme",
   "bugs": {
