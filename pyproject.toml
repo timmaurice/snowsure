@@ -10,10 +10,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest",
-    "pytest-freezer",
-    "pytest-asyncio",
-    "pytest-socket",
+    "pytest-homeassistant",
     "ruff",
 ]
 
