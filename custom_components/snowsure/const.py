@@ -17,8 +17,8 @@ CONF_SCAN_INTERVAL_MINUTES = "scan_interval_minutes"
 
 # SnowSure ingests forecasts hourly and resort reports a few times a day, so a
 # half-hour poll is fresh enough. The public budget is 120 requests per minute
-# per IP and endpoint; one refresh costs two requests, so even the lower bound
-# stays far away from it.
+# per IP and endpoint; one refresh costs three to five requests, so even the
+# lower bound stays far away from it.
 DEFAULT_SCAN_INTERVAL_MINUTES = 30
 MIN_SCAN_INTERVAL_MINUTES = 15
 MAX_SCAN_INTERVAL_MINUTES = 360

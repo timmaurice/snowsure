@@ -21,7 +21,7 @@ import {
   STAT_KEYS,
 } from './defaults';
 import { ResortEntities, isAvailable, resortEntities, snowsureDevices } from './entities';
-import { entityDigits, formatDate, formatNumber, formatWeekday, toNumber } from './format';
+import { entityDigits, formatDate, formatNumber, formatWeekday, localToday, toNumber } from './format';
 import { localize, tryLocalize } from './localize';
 import { ratingText, snowQualityText, weatherIcon, weatherText } from './weather';
 import { fireEvent } from './utils';
@@ -524,7 +524,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
 
     // A closed resort says when it opens, if that is still ahead.
     const isClosed = isAvailable(open) && open.state === 'off';
-    const opensOn = isClosed && isAvailable(opening) && opening.state > new Date().toISOString().slice(0, 10);
+    const opensOn = isClosed && isAvailable(opening) && opening.state > localToday();
 
     return html`
       <div class="header ${background ? 'with-image' : ''}" style=${background ? `--hero: url("${background}")` : ''}>
