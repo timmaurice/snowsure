@@ -302,7 +302,7 @@ const pe={attribute:!0,type:String,converter:v,reflect:!1,hasChanged:C},ue=(e=pe
                 <img src=${o.attributes.entity_picture} alt=${c(o)} />
               </div>`:r?W`<iframe src=${r} title=${l} referrerpolicy="no-referrer"></iframe>`:V}
       </dialog>
-    `}_renderHeader(e,t){const a=this.hass,{open:n,score:i,season_opening:o,resort_image:r}=t.byKey,s=Se(i)?Ne(i.state):null,l=i?.attributes.rating_color||"var(--primary-color)",c=this._config.show_score&&null!==s,d=i?.attributes.trend,h=r?.attributes.entity_picture,p=this._config.show_image&&Se(r)&&h?h:void 0,u=Se(n)&&"off"===n.state&&Se(o)&&o.state>(new Date).toISOString().slice(0,10);return W`
+    `}_renderHeader(e,t){const a=this.hass,{open:n,score:i,season_opening:o,resort_image:r}=t.byKey,s=Se(i)?Ne(i.state):null,l=i?.attributes.rating_color||"var(--primary-color)",c=this._config.show_score&&null!==s,d=i?.attributes.trend,h=r?.attributes.entity_picture,p=this._config.show_image&&Se(r)&&h?h:void 0,u=Se(n)&&"off"===n.state&&Se(o)&&o.state>(new Date).toLocaleDateString("sv-SE");return W`
       <div class="header ${p?"with-image":""}" style=${p?`--hero: url("${p}")`:""}>
         <div class="title">
           <div class="name">${e}</div>
