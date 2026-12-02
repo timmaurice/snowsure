@@ -153,7 +153,7 @@ The card follows its own width, and a compact variant and a compare card sit nex
 
 | Compact (`compact: true`)                                                                                                                                 | Compare card                                                                                                                                                                                                                                        |
 | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/card-compact.png" alt="The compact card: header and mountain only" width="380"> | <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/card-compare.png" alt="The compare card ranking eight resorts by new snow in the next three days, with open status, summit depth, avalanche level and score" width="380"> |
+| <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/card-compact.png" alt="The compact card: header and mountain only" width="380"> | <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/card-compare.png" alt="The compare card ranking twelve resorts by new snow in the next three days at mid-mountain, with open status, summit depth, avalanche level and score" width="380"> |
 
 ### Card Features
 
