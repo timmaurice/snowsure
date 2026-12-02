@@ -6,7 +6,6 @@ import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.api import (
     SnowsureAuthError,
@@ -18,7 +17,7 @@ from custom_components.snowsure.api import (
     validate_slug,
 )
 
-from .conftest import AVALANCHE_URL, RESORT_URL, RESORTS_URL, SLUG, load_fixture
+from .conftest import AVALANCHE_URL, RESORT_URL, RESORTS_URL, SLUG, AiohttpClientMocker, load_fixture
 
 
 def _client(hass: HomeAssistant, api_key: str | None = None) -> SnowsureClient:

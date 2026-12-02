@@ -10,8 +10,6 @@ from homeassistant.const import ATTR_ATTRIBUTION, CONF_API_KEY, STATE_ON, STATE_
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.binary_sensor import powder_outlook
 from custom_components.snowsure.const import (
@@ -26,7 +24,17 @@ from custom_components.snowsure.coordinator import async_scan_interval
 from custom_components.snowsure.diagnostics import async_get_config_entry_diagnostics
 from custom_components.snowsure.sensor import SENSORS
 
-from .conftest import AVALANCHE_URL, BLUEBIRD_URL, RESORT_URL, RUNS_URL, SLUG, SNOWPACK_URL, load_fixture
+from .conftest import (
+    AVALANCHE_URL,
+    BLUEBIRD_URL,
+    RESORT_URL,
+    RUNS_URL,
+    SLUG,
+    SNOWPACK_URL,
+    AiohttpClientMocker,
+    MockConfigEntry,
+    load_fixture,
+)
 
 
 def _entity_id(hass: HomeAssistant, platform: str, key: str) -> str:

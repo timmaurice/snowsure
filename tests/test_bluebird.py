@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.const import DOMAIN
 from custom_components.snowsure.parser import bluebird_days, parse_bluebird
 
-from .conftest import SLUG, load_fixture
+from .conftest import SLUG, AiohttpClientMocker, MockConfigEntry, load_fixture
 
 DAILY = [
     {"date": "2026-11-05", "weather_code": 73, "precipitation_probability": 90, "snowfall": 12, "snowfall_mid": 14},

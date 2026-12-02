@@ -7,14 +7,13 @@ from datetime import date
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
 
 from custom_components.snowsure.api import SnowsureClient
 from custom_components.snowsure.binary_sensor import powder_outlook
 from custom_components.snowsure.demo import DEMO_SLUG, demo_avalanche, demo_detail
 from custom_components.snowsure.parser import bluebird_days, parse_avalanche, parse_resort
 
-from .conftest import RESORTS_URL, load_fixture
+from .conftest import RESORTS_URL, AiohttpClientMocker, load_fixture
 
 
 def test_demo_covers_the_cases() -> None:
