@@ -75,6 +75,12 @@ actions:
         on {{ state_attr(trigger.entity_id, 'date') }}
 ```
 
+### Bluebird day notification
+
+An [automation blueprint](blueprints/automation/timmaurice/snowsure_bluebird_notify.yaml) sends a notification when one of the picked resorts gets a new bluebird day, without writing any YAML. It fires once per new day, not on every refresh or restart, and can require more new snow than the sensor's own 5 cm. Your notify action gets `title` and `message`, for example "Bluebird day at Matterhorn Ski Paradise" and "Saturday, 05 December: sun after 18 cm new snow." Blueprints cannot be translated, so the texts are English.
+
+<a href="https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Ftimmaurice%2Fsnowsure%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Ftimmaurice%2Fsnowsure_bluebird_notify.yaml" target="_blank" rel="noreferrer noopener"><img src="https://my.home-assistant.io/badges/blueprint_import.svg" alt="Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled." /></a>
+
 ## Created Sensors
 
 For each configured resort, a device with the following entities is created:
