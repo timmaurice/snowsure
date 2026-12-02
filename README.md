@@ -25,13 +25,19 @@ This custom integration for Home Assistant fetches ski resort data from [SnowSur
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
+
 ### Marketplace or HACS (Recommended)
 
 This integration is in the default catalog. From Home Assistant 2026.11, find it under **Settings** → **Marketplace**; on earlier versions, in the [Home Assistant Community Store (HACS)](https://hacs.xyz/). The button opens it in whichever of the two your Home Assistant has:
 
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=timmaurice&repository=snowsure&category=integration" target="_blank" rel="noreferrer noopener"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open this repository in the Marketplace or HACS of your Home Assistant instance." /></a>
 
+<!-- ha-marketplace:exclude-end -->
+
 After installing, restart Home Assistant.
+
+<!-- ha-marketplace:exclude-start -->
 
 <details>
 <summary>Manual Installation</summary>
@@ -40,6 +46,8 @@ After installing, restart Home Assistant.
 2.  Restart Home Assistant.
 
 </details>
+
+<!-- ha-marketplace:exclude-end -->
 
 The card ships with the integration: it is served from the integration folder and registered as a Lovelace resource automatically (storage-mode dashboards). In YAML-mode dashboards add `/snowsure_frontend/snowsure-card.js` as a `module` resource yourself.
 
