@@ -31,7 +31,7 @@ This integration is in the default catalog. From Home Assistant 2026.11, find it
 
 <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=timmaurice&repository=snowsure&category=integration" target="_blank" rel="noreferrer noopener"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open this repository in the Marketplace or HACS of your Home Assistant instance." /></a>
 
-After installing from HACS, restart Home Assistant.
+After installing, restart Home Assistant.
 
 <details>
 <summary>Manual Installation</summary>
