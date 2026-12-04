@@ -192,6 +192,8 @@ All data comes from the [SnowSure](https://www.snowsure.ai) public API and is sh
 
 Each resort refreshes every 30 minutes by default (15–360 in the options). A refresh asks for the resort, its avalanche bulletin, the forecast trend and the snowpack. SnowSure's bluebird list covers all resorts and is fetched once for all of them. Without access to a resort's snowpack model, the integration asks for it only once a day.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Development
 
 <details>
@@ -243,6 +245,8 @@ The container sets `SNOWSURE_DEMO=1`: the resort list then also offers **Kaiserb
 When you're done, run `docker compose down` to stop the environment. Your configuration persists in the `test_config/` folder between runs.
 
 </details>
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Credits
 
