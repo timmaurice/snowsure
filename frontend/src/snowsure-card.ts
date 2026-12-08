@@ -1390,16 +1390,53 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   private _onCamLoad(ev: Event): void {
     const img = ev.currentTarget as HTMLImageElement;
     const view = img.parentElement;
-    if (!view) return;
+    const body = view?.closest<HTMLElement>('.cam-body');
+    if (!view || !body) return;
     const panorama = isPanorama(img);
-    view.classList.toggle('panorama', panorama);
+    body.classList.toggle('panorama', panorama);
     view.scrollLeft = panorama ? (view.scrollWidth - view.clientWidth) / 2 : 0;
+    this._syncPanorama(view);
+  }
+
+  /**
+   * Arrows show only toward a hidden part, and the overview frames what is in
+   * view. Set on the element, not as state: a scroll must not re-render the card.
+   */
+  private _syncPanorama(view: HTMLElement): void {
+    const body = view.closest<HTMLElement>('.cam-body');
+    if (!body || view.scrollWidth <= 0) return;
+    const max = view.scrollWidth - view.clientWidth;
+    body.classList.toggle('at-start', view.scrollLeft <= 1);
+    body.classList.toggle('at-end', view.scrollLeft >= max - 1);
+    body.style.setProperty('--window-left', `${(view.scrollLeft / view.scrollWidth) * 100}%`);
+    body.style.setProperty('--window-width', `${(view.clientWidth / view.scrollWidth) * 100}%`);
+  }
+
+  private _camView(el: EventTarget | null): HTMLElement | null | undefined {
+    return (el as HTMLElement | null)?.closest('.cam-body')?.querySelector<HTMLElement>('.cam-view');
+  }
+
+  /** An arrow turns by most of a screen, so a bit of the last view stays for orientation. */
+  private _lookAround(ev: Event, direction: -1 | 1): void {
+    const view = this._camView(ev.currentTarget);
+    view?.scrollBy({ left: direction * view.clientWidth * 0.8, behavior: 'smooth' });
+  }
+
+  /** A click on the overview centres that spot. */
+  private _jumpTo(ev: MouseEvent): void {
+    const strip = ev.currentTarget as HTMLElement;
+    const view = this._camView(strip);
+    const box = strip.getBoundingClientRect();
+    if (!view || box.width <= 0) return;
+    const at = (ev.clientX - box.left) / box.width;
+    view.scrollTo({ left: at * view.scrollWidth - view.clientWidth / 2, behavior: 'smooth' });
   }
 
   // Touch scrolls natively; a mouse drags, and its wheel turns sideways.
   private _onPanStart(ev: PointerEvent): void {
     const view = ev.currentTarget as HTMLElement;
-    if (ev.pointerType !== 'mouse' || ev.button !== 0 || !view.classList.contains('panorama')) return;
+    const panorama = view.closest('.cam-body')?.classList.contains('panorama');
+    if (ev.pointerType !== 'mouse' || ev.button !== 0 || !panorama) return;
     this._pan = { x: ev.clientX, left: view.scrollLeft };
     view.setPointerCapture?.(ev.pointerId);
   }
@@ -1410,7 +1447,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
 
   private _onPanWheel(ev: WheelEvent): void {
     const view = ev.currentTarget as HTMLElement;
-    if (!view.classList.contains('panorama') || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    const panorama = view.closest('.cam-body')?.classList.contains('panorama');
+    if (!panorama || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
     ev.preventDefault();
     view.scrollLeft += ev.deltaY;
   }
@@ -1480,20 +1518,44 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
               </div>`
             : nothing
         }
-        <div
-          class="cam-view"
-          @pointerdown=${this._onPanStart}
-          @pointermove=${this._onPanMove}
-          @pointerup=${() => (this._pan = undefined)}
-          @pointercancel=${() => (this._pan = undefined)}
-          @wheel=${this._onPanWheel}
-        >
-          <img
-            src=${cam.attributes.entity_picture as string}
-            alt=${name(cam)}
-            draggable="false"
-            @load=${this._onCamLoad}
-          />
+        <div class="cam-body">
+          <div class="cam-stage">
+            <div
+              class="cam-view"
+              tabindex="0"
+              @scroll=${(ev: Event) => this._syncPanorama(ev.currentTarget as HTMLElement)}
+              @pointerdown=${this._onPanStart}
+              @pointermove=${this._onPanMove}
+              @pointerup=${() => (this._pan = undefined)}
+              @pointercancel=${() => (this._pan = undefined)}
+              @wheel=${this._onPanWheel}
+            >
+              <img
+                src=${cam.attributes.entity_picture as string}
+                alt=${name(cam)}
+                draggable="false"
+                @load=${this._onCamLoad}
+              />
+            </div>
+            <button
+              class="cam-arrow start"
+              title=${localize(hass, 'card.look_left')}
+              @click=${(ev: Event) => this._lookAround(ev, -1)}
+            >
+              <ha-icon icon="mdi:chevron-left"></ha-icon>
+            </button>
+            <button
+              class="cam-arrow end"
+              title=${localize(hass, 'card.look_right')}
+              @click=${(ev: Event) => this._lookAround(ev, 1)}
+            >
+              <ha-icon icon="mdi:chevron-right"></ha-icon>
+            </button>
+          </div>
+          <button class="cam-overview" title=${localize(hass, 'card.panorama_overview')} @click=${this._jumpTo}>
+            <img src=${cam.attributes.entity_picture as string} alt="" draggable="false" />
+            <span class="cam-window"></span>
+          </button>
         </div>
       </dialog>
     `;

@@ -970,13 +970,29 @@ dialog.webcam-dialog {
   }
 }
 
-.cam-view {
+// The picture, the arrows over it and, for a panorama, the overview below.
+.cam-body {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cam-stage {
+  position: relative;
+  min-height: 0;
+  display: flex;
+}
+
+.cam-view {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0 16px 16px;
+  outline: none;
 
   img {
     max-width: 100%;
@@ -986,9 +1002,10 @@ dialog.webcam-dialog {
     user-select: none;
   }
 
-  // Full height, scrolled sideways: by touch, a mouse drag or the wheel.
+  // Full height, scrolled sideways: by touch, a mouse drag, the wheel or the arrow keys.
   // Starts at the left edge: centred, an overflowing left part could not be scrolled to.
-  &.panorama {
+  .panorama & {
+    padding-bottom: 12px;
     justify-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
@@ -1006,6 +1023,78 @@ dialog.webcam-dialog {
       max-height: none;
     }
   }
+}
+
+// Round buttons at the panorama's edges, only toward a part still hidden.
+.cam-arrow {
+  display: none;
+  position: absolute;
+  top: calc(50% - 6px);
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+  --mdc-icon-size: 28px;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  &.start {
+    left: 24px;
+  }
+
+  &.end {
+    right: 24px;
+  }
+
+  .panorama:not(.at-start) &.start,
+  .panorama:not(.at-end) &.end {
+    display: inline-flex;
+  }
+}
+
+// The whole panorama, small, with a frame around the part in view.
+.cam-overview {
+  display: none;
+  position: relative;
+  align-self: center;
+  max-width: calc(100% - 32px);
+  margin: 0 16px 16px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  cursor: pointer;
+
+  .panorama & {
+    display: block;
+  }
+
+  img {
+    display: block;
+    height: 44px;
+    max-width: 100%;
+    object-fit: cover;
+  }
+}
+
+.cam-window {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--window-left, 0);
+  width: var(--window-width, 100%);
+  border: 2px solid #fff;
+  border-radius: 6px;
+  box-sizing: border-box;
+  // Dims the rest of the strip.
+  box-shadow: 0 0 0 100vw rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
 .dialog-subtitle {

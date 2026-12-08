@@ -348,7 +348,17 @@ describe('render', () => {
     Object.defineProperty(img(), 'naturalWidth', { value: 2019 });
     Object.defineProperty(img(), 'naturalHeight', { value: 300 });
     img().dispatchEvent(new Event('load'));
-    expect(dialog.querySelector('.cam-view')!.classList.contains('panorama')).toBe(true);
+    expect(dialog.querySelector('.cam-body')!.classList.contains('panorama')).toBe(true);
+    // The arrows turn by most of a screen; the overview centres the clicked spot.
+    const view = dialog.querySelector<HTMLElement>('.cam-view')!;
+    view.scrollBy = vi.fn();
+    view.scrollTo = vi.fn();
+    dialog.querySelector<HTMLButtonElement>('.cam-arrow.end')!.click();
+    expect(vi.mocked(view.scrollBy).mock.calls[0][0]).toMatchObject({ behavior: 'smooth' });
+    const overview = dialog.querySelector<HTMLButtonElement>('.cam-overview')!;
+    overview.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+    overview.dispatchEvent(new MouseEvent('click', { clientX: 150 }));
+    expect(view.scrollTo).toHaveBeenCalled();
 
     const listener = vi.fn();
     card.addEventListener('hass-more-info', listener);
