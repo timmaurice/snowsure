@@ -174,6 +174,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   @state() private _webcam?: number;
   /** A mouse drag through a panorama: where it started. */
   private _pan?: { x: number; left: number };
+  /** The webcam whose panorama was centred: a reload of the same camera keeps the user's pan. */
+  private _centred?: string;
   /** While the pointer is down on the panorama overview: how far from the frame's middle it grabbed. */
   private _stripGrab?: number;
   /** Where the user clicked to zoom (0..1 of the image), to scroll there afterwards. */
@@ -523,6 +525,9 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._setScoreOpen(false);
+    // Leaving the view drops a dialog from the top layer but keeps it open: back would show it inline.
+    this._closeWebcam();
+    this._closeTrailMap();
   }
 
   /** SnowSure's terms require the credit with a visible link wherever the data is shown. */
@@ -1386,17 +1391,20 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     if (dialog?.open && typeof dialog.close === 'function') dialog.close();
     this._webcam = undefined;
     this._pan = undefined;
+    this._centred = undefined;
   }
 
   /** A panorama fills the dialog's height and scrolls sideways, starting in its middle. */
-  private _onCamLoad(ev: Event): void {
+  private _onCamLoad(ev: Event, entityId: string): void {
     const img = ev.currentTarget as HTMLImageElement;
     const view = img.parentElement;
     const body = view?.closest<HTMLElement>('.cam-body');
     if (!view || !body) return;
     const panorama = isPanorama(img);
     body.classList.toggle('panorama', panorama);
-    view.scrollLeft = panorama ? (view.scrollWidth - view.clientWidth) / 2 : 0;
+    // HA rotates the picture token every 5 minutes, which loads the same camera again.
+    if (this._centred !== entityId) view.scrollLeft = panorama ? (view.scrollWidth - view.clientWidth) / 2 : 0;
+    this._centred = entityId;
     this._syncPanorama(view);
   }
 
@@ -1557,7 +1565,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
                 src=${cam.attributes.entity_picture as string}
                 alt=${name(cam)}
                 draggable="false"
-                @load=${this._onCamLoad}
+                @load=${(ev: Event) => this._onCamLoad(ev, cam.entity_id)}
               />
             </div>
             <button

@@ -381,6 +381,40 @@ describe('render', () => {
     expect(root(card).querySelector('dialog')).toBeNull();
   });
 
+  it('drops an open dialog when the card leaves the page, so back/forward does not bring it back inline', async () => {
+    const card = await mount({ device: DEVICE });
+    root(card).querySelectorAll<HTMLButtonElement>('.webcam')[0].click();
+    await openTrailMap(card);
+    expect(root(card).querySelectorAll('dialog')).toHaveLength(2);
+    card.remove();
+    document.body.appendChild(card);
+    await card.updateComplete;
+    expect(root(card).querySelector('dialog')).toBeNull();
+  });
+
+  it('centres a panorama once per camera, not again when its picture token rotates', async () => {
+    const card = await mount({ device: DEVICE });
+    root(card).querySelectorAll<HTMLButtonElement>('.webcam')[0].click();
+    await card.updateComplete;
+    const dialog = root(card).querySelector('dialog.webcam-dialog')!;
+    const img = dialog.querySelector<HTMLImageElement>('.cam-view img')!;
+    Object.defineProperty(img, 'naturalWidth', { value: 2019 });
+    Object.defineProperty(img, 'naturalHeight', { value: 300 });
+    const view = dialog.querySelector<HTMLElement>('.cam-view')!;
+    Object.defineProperty(view, 'scrollWidth', { value: 3000 });
+    Object.defineProperty(view, 'clientWidth', { value: 1000 });
+    const scrolled = vi.fn();
+    Object.defineProperty(view, 'scrollLeft', { get: () => 0, set: scrolled, configurable: true });
+    img.dispatchEvent(new Event('load'));
+    img.dispatchEvent(new Event('load'));
+    expect(scrolled.mock.calls).toEqual([[1000]]);
+    // Another camera starts in its middle again.
+    dialog.querySelectorAll<HTMLButtonElement>('.map-tab')[1].click();
+    await card.updateComplete;
+    img.dispatchEvent(new Event('load'));
+    expect(scrolled.mock.calls).toEqual([[1000], [1000]]);
+  });
+
   it('marks panorama tiles', async () => {
     const card = await mount({ device: DEVICE });
     const [wide, plain] = root(card).querySelectorAll<HTMLImageElement>('.webcam img');
