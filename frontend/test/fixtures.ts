@@ -146,6 +146,7 @@ export function makeHass(overrides: Partial<HomeAssistant> = {}): HomeAssistant 
         entity_picture: '/api/image_proxy/image.matterhorn_webcam_a?token=t',
         camera: 'Glacier Paradise',
         credit: 'Zermatt Bergbahnen AG',
+        page_url: 'https://cams.example/glacier',
         position: 0,
       }),
     ],

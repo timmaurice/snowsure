@@ -109,6 +109,13 @@ const TREND_ICONS: Record<string, string> = {
 
 const CM_PER_INCH = 2.54;
 
+/** Wider than this many times its height, a webcam picture is a panorama. */
+const PANORAMA_RATIO = 2.5;
+
+function isPanorama(img: HTMLImageElement): boolean {
+  return img.naturalHeight > 0 && img.naturalWidth >= PANORAMA_RATIO * img.naturalHeight;
+}
+
 const SNOW_SCALE_MIN = 20;
 const SNOW_SCALE_MAX = 50;
 
@@ -163,6 +170,10 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   @state() private _scoreOpen = false;
   /** The trail map dialog, while it is open: which map, and whether it is zoomed. */
   @state() private _trailMap?: { index: number; zoom: boolean };
+  /** The webcam dialog, while it is open: the index among the shown webcams. */
+  @state() private _webcam?: number;
+  /** A mouse drag through a panorama: where it started. */
+  private _pan?: { x: number; left: number };
   /** Where the user clicked to zoom (0..1 of the image), to scroll there afterwards. */
   private _zoomFocus?: { x: number; y: number };
 
@@ -297,18 +308,20 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           ${this._renderFooter(device?.configuration_url, resort)}
         </div>
         ${this._trailMap ? this._renderTrailMap(name, resort, this._trailMap) : nothing}
+        ${this._webcam !== undefined ? this._renderWebcamDialog(resort, this._webcam) : nothing}
       </ha-card>
     `;
   }
 
   protected updated(): void {
+    for (const open of this.shadowRoot?.querySelectorAll<HTMLDialogElement>('dialog') ?? []) {
+      if (open.open) continue;
+      // A modal in the top layer escapes the dashboard's stacking and overflow.
+      if (typeof open.showModal === 'function') open.showModal();
+      else open.setAttribute('open', '');
+    }
     const dialog = this.shadowRoot?.querySelector<HTMLDialogElement>('dialog.trail-map');
     if (!dialog) return;
-    if (!dialog.open) {
-      // A modal in the top layer escapes the dashboard's stacking and overflow.
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-    }
     const focus = this._zoomFocus;
     const view = dialog.querySelector<HTMLElement>('.map-view.zoomed');
     if (focus && view) {
@@ -484,7 +497,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           this._moreInfo(score);
         }}
       >
-        ${localize(hass, 'card.score_history')}
+        ${localize(hass, 'card.history')}
       </button>
     </div>`;
   }
@@ -1323,7 +1336,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
    */
   private _renderWebcams(resort: ResortEntities): TemplateResult | typeof nothing {
     const hass = this.hass!;
-    const cams = resort.webcams.filter((cam) => isAvailable(cam) && cam.attributes.entity_picture);
+    const cams = this._webcams(resort);
     // Without webcams the row stays, as one muted tile: cards side by side
     // keep the same height.
     return html`
@@ -1337,9 +1350,10 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
             : nothing
         }
         ${cams.map(
-          (cam) => html`
-            <button class="webcam" @click=${() => this._moreInfo(cam)}>
-              <img src=${cam.attributes.entity_picture as string} alt="" loading="lazy" />
+          (cam, index) => html`
+            <button class="webcam" @click=${() => (this._webcam = index)}>
+              <img src=${cam.attributes.entity_picture as string} alt="" loading="lazy" @load=${this._onTileLoad} />
+              <ha-icon class="panorama-badge" icon="mdi:panorama-variant-outline"></ha-icon>
               <span class="webcam-name"
                 >${(cam.attributes.camera as string | undefined) ?? ''}${
                   cam.attributes.credit
@@ -1351,6 +1365,137 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           `,
         )}
       </div>
+    `;
+  }
+
+  /** The webcams the integration has enabled and that have a picture, in SnowSure's order. */
+  private _webcams(resort: ResortEntities): HassEntity[] {
+    return resort.webcams.filter((cam) => isAvailable(cam) && cam.attributes.entity_picture);
+  }
+
+  /** Marks a tile whose picture is a panorama: the tile shows only its middle. */
+  private _onTileLoad(ev: Event): void {
+    const img = ev.currentTarget as HTMLImageElement;
+    img.parentElement?.classList.toggle('panorama', isPanorama(img));
+  }
+
+  private _closeWebcam(): void {
+    const dialog = this.shadowRoot?.querySelector<HTMLDialogElement>('dialog.webcam-dialog');
+    if (dialog?.open && typeof dialog.close === 'function') dialog.close();
+    this._webcam = undefined;
+    this._pan = undefined;
+  }
+
+  /** A panorama fills the dialog's height and scrolls sideways, starting in its middle. */
+  private _onCamLoad(ev: Event): void {
+    const img = ev.currentTarget as HTMLImageElement;
+    const view = img.parentElement;
+    if (!view) return;
+    const panorama = isPanorama(img);
+    view.classList.toggle('panorama', panorama);
+    view.scrollLeft = panorama ? (view.scrollWidth - view.clientWidth) / 2 : 0;
+  }
+
+  // Touch scrolls natively; a mouse drags, and its wheel turns sideways.
+  private _onPanStart(ev: PointerEvent): void {
+    const view = ev.currentTarget as HTMLElement;
+    if (ev.pointerType !== 'mouse' || ev.button !== 0 || !view.classList.contains('panorama')) return;
+    this._pan = { x: ev.clientX, left: view.scrollLeft };
+    view.setPointerCapture?.(ev.pointerId);
+  }
+
+  private _onPanMove(ev: PointerEvent): void {
+    if (this._pan) (ev.currentTarget as HTMLElement).scrollLeft = this._pan.left - (ev.clientX - this._pan.x);
+  }
+
+  private _onPanWheel(ev: WheelEvent): void {
+    const view = ev.currentTarget as HTMLElement;
+    if (!view.classList.contains('panorama') || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    ev.preventDefault();
+    view.scrollLeft += ev.deltaY;
+  }
+
+  private _renderWebcamDialog(resort: ResortEntities, index: number): TemplateResult | typeof nothing {
+    const hass = this.hass!;
+    const cams = this._webcams(resort);
+    const cam = cams[Math.min(index, cams.length - 1)];
+    if (!cam) return nothing;
+    const name = (entry: HassEntity) => String(entry.attributes.camera ?? entry.attributes.friendly_name ?? '');
+    const credit = cam.attributes.credit as string | undefined;
+    const page = cam.attributes.page_url;
+    return html`
+      <dialog
+        class="webcam-dialog"
+        aria-label=${name(cam)}
+        @close=${this._closeWebcam}
+        @click=${(ev: MouseEvent) => {
+          if (ev.target === ev.currentTarget) this._closeWebcam();
+        }}
+      >
+        <div class="dialog-header">
+          <span class="dialog-title"
+            >${name(cam)}${credit ? html`<span class="dialog-subtitle">${credit}</span>` : nothing}</span
+          >
+          ${
+            typeof page === 'string' && page.startsWith('https://')
+              ? html`<a
+                  class="icon-button"
+                  href=${page}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title=${localize(hass, 'card.open_in_new_tab')}
+                  ><ha-icon icon="mdi:open-in-new"></ha-icon
+                ></a>`
+              : nothing
+          }
+          <button
+            class="icon-button history"
+            title=${localize(hass, 'card.history')}
+            @click=${() => {
+              // HA's more-info would open under this modal.
+              this._closeWebcam();
+              this._moreInfo(cam);
+            }}
+          >
+            <ha-icon icon="mdi:chart-box-outline"></ha-icon>
+          </button>
+          <button class="icon-button close" title=${localize(hass, 'card.close')} @click=${this._closeWebcam}>
+            <ha-icon icon="mdi:close"></ha-icon>
+          </button>
+        </div>
+        ${
+          cams.length > 1
+            ? html`<div class="map-tabs" role="tablist">
+                ${cams.map(
+                  (entry, i) =>
+                    html`<button
+                      role="tab"
+                      class="map-tab ${entry === cam ? 'active' : ''}"
+                      aria-selected=${entry === cam ? 'true' : 'false'}
+                      @click=${() => (this._webcam = i)}
+                    >
+                      ${name(entry)}
+                    </button>`,
+                )}
+              </div>`
+            : nothing
+        }
+        <div
+          class="cam-view"
+          @pointerdown=${this._onPanStart}
+          @pointermove=${this._onPanMove}
+          @pointerup=${() => (this._pan = undefined)}
+          @pointercancel=${() => (this._pan = undefined)}
+          @wheel=${this._onPanWheel}
+        >
+          <img
+            src=${cam.attributes.entity_picture as string}
+            alt=${name(cam)}
+            draggable="false"
+            @load=${this._onCamLoad}
+          />
+        </div>
+      </dialog>
     `;
   }
 

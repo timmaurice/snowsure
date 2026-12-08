@@ -45,7 +45,7 @@
     "webcams": "Webcams",
     "no_webcams": "Keine Webcams",
     "score_details": "Woraus sich der Score zusammensetzt",
-    "score_history": "Verlauf",
+    "history": "Verlauf",
     "score_part": {
       "recent": "Neuschnee zuletzt",
       "forecast": "Prognose",

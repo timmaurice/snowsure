@@ -143,6 +143,14 @@ def test_webcams_panomax_live_jpeg_is_kept() -> None:
     assert cam["image_url"] == "https://panodata.panomax.com/cams/331/recent_default.jpg"
 
 
+def test_webcams_panomax_strip_is_upgraded_with_fallback() -> None:
+    # SnowSure links Panomax's 300 px strip; the card's panorama view wants 800 px.
+    cam = _live_type_cams()["Nebelhorn"]
+    assert cam["image_url"] == "https://live-image.panomax.com/cams/8892/recent_default.jpg"
+    assert cam["fallback_url"] == "https://live-image.panomax.com/cams/8892/recent_optimized.jpg"
+    assert _live_type_cams()["Idalp – Panorama 360°"]["fallback_url"] is None
+
+
 def test_webcams_skaping_viewer_page_falls_back_to_thumbnail() -> None:
     cams = _live_type_cams()
     page = cams["Courchevel - La Saulire (2700m)"]

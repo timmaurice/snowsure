@@ -19,7 +19,7 @@ This custom integration for Home Assistant fetches ski resort data from [SnowSur
 - **Powder alarm and Kaiserwetter**: A binary sensor for enough new snow ahead (threshold, days and height in the options), and one for a clear, dry day after new snow.
 - **Weather, calendar and map**: A `weather` entity with a daily forecast for Home Assistant's weather cards, a snow calendar with season dates, powder and Kaiserwetter days, and each resort on the map dashboard.
 - **Official avalanche danger**: The level from the regional warning service where a bulletin exists — never guessed when there is none.
-- **Webcams and trail maps**: Pick the webcams in the options; trail maps open in a dialog. Pictures load through Home Assistant, so the browser makes no third-party requests.
+- **Webcams and trail maps**: Pick the webcams in the options. Webcams and trail maps open in a dialog; a panorama fills its height there and is dragged or swiped through. Pictures load through Home Assistant, so the browser makes no third-party requests.
 - **Bundled Lovelace cards**: A resort card with a mountain picture (snow depth, temperatures, 0 °C line, the EAWS avalanche diamond), tiles, a tappable forecast and webcams; a compact variant; and a compare card that ranks several resorts.
 - **Localization**: English and German.
 
@@ -64,7 +64,7 @@ Under **Configure** you can change the update interval (default 30 minutes), the
 
 ### Webcams
 
-Resorts list up to a dozen webcams. The options list them all; tick the ones you want. More than three asks for a confirmation, since each one downloads its picture on every update. Only the ticked ones become entities, all enabled, and the card shows them all.
+Resorts list up to a dozen webcams. The options list them all; tick the ones you want. More than three asks for a confirmation, since each one downloads its picture on every update. Only the ticked ones become entities, all enabled, and the card shows them all. Panomax panoramas are fetched 800 px high (about 350 KB) instead of the 300 px strip SnowSure links; should Panomax rename that file, the strip is used.
 
 ### Powder alarm
 

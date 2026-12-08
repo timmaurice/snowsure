@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from types import SimpleNamespace
 
+from homeassistant.components.image import Image
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ATTRIBUTION, CONF_API_KEY, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
@@ -245,6 +246,25 @@ async def test_webcam_refetches_after_each_refresh(
     await hass.async_block_till_done()
     assert entity._cached_image is None
     assert entity.image_last_updated >= before
+
+
+async def test_webcam_falls_back_to_the_linked_picture(
+    hass: HomeAssistant, mock_api: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    await _setup(hass, mock_entry)
+    entity_id = _entity_id(hass, "image", "webcam_matterhorn_glacier_paradise_3883m")
+    entity = hass.data["entity_components"]["image"].get_entity(entity_id)
+    entity._cam()["fallback_url"] = "https://example.com/small.jpg"
+    asked: list[str] = []
+
+    async def load(url: str) -> Image | None:
+        asked.append(url)
+        return Image(content=b"small", content_type="image/jpeg") if url.endswith("small.jpg") else None
+
+    entity._async_load_image_from_url = load
+    assert await entity.async_image() == b"small"
+    assert asked[-1] == "https://example.com/small.jpg"
+    assert len(asked) == 2
 
 
 async def test_forecast_confidence_sensor(

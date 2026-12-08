@@ -14,6 +14,12 @@
     "thumbnailUrl": "https://qtmrhdvk0wsarlae.public.blob.vercel-storage.com/webcam-thumbnails/ischgl-idalp-panorama-360.jpg"
   },
   {
+    "name": "Nebelhorn",
+    "url": "https://live-image.panomax.com/cams/8892/recent_optimized.jpg",
+    "type": "panomax",
+    "credit": "OK Bergbahnen / Panomax"
+  },
+  {
     "name": "Courchevel - La Saulire (2700m)",
     "url": "https://www.skaping.com/courchevel/saulire",
     "type": "skaping",

@@ -168,6 +168,16 @@ class SnowsureWebcam(SnowsureImageBase):
             "position": self._index,
         }
 
+    async def async_image(self) -> bytes | None:
+        image = await super().async_image()
+        fallback = (self._cam() or {}).get("fallback_url")
+        if image is None and fallback and self._attr_image_url != fallback:
+            # The bigger picture is a guess at the host's URL scheme; until the
+            # next refresh tries it again, serve the one SnowSure linked.
+            self._attr_image_url = fallback
+            image = await super().async_image()
+        return image
+
     @callback
     def _handle_coordinator_update(self) -> None:
         # ImageEntity keeps the first download forever unless told otherwise:

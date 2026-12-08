@@ -327,6 +327,54 @@ describe('render', () => {
     expect(root(card).querySelector('dialog')).toBeNull();
   });
 
+  it('opens a webcam in its own dialog, with tabs, the page and the history', async () => {
+    const card = await mount({ device: DEVICE });
+    root(card).querySelectorAll<HTMLButtonElement>('.webcam')[1].click();
+    await card.updateComplete;
+    const dialog = root(card).querySelector('dialog.webcam-dialog')!;
+    expect(dialog.hasAttribute('open')).toBe(true);
+    expect([...dialog.querySelectorAll('.map-tab.active')].map((tab) => tab.textContent?.trim())).toEqual([
+      'Gornergrat',
+    ]);
+    const img = () => dialog.querySelector<HTMLImageElement>('.cam-view img')!;
+
+    dialog.querySelectorAll<HTMLButtonElement>('.map-tab')[0].click();
+    await card.updateComplete;
+    expect(img().getAttribute('src')).toBe('/api/image_proxy/image.matterhorn_webcam_a?token=t');
+    expect(dialog.querySelector('.dialog-subtitle')!.textContent).toBe('Zermatt Bergbahnen AG');
+    expect(dialog.querySelector('a.icon-button')!.getAttribute('href')).toBe('https://cams.example/glacier');
+
+    // A picture 6.7 times as wide as high is a panorama: it scrolls sideways.
+    Object.defineProperty(img(), 'naturalWidth', { value: 2019 });
+    Object.defineProperty(img(), 'naturalHeight', { value: 300 });
+    img().dispatchEvent(new Event('load'));
+    expect(dialog.querySelector('.cam-view')!.classList.contains('panorama')).toBe(true);
+
+    const listener = vi.fn();
+    card.addEventListener('hass-more-info', listener);
+    dialog.querySelector<HTMLButtonElement>('button.history')!.click();
+    await card.updateComplete;
+    expect(listener.mock.calls[0][0].detail).toEqual({ entityId: 'image.matterhorn_webcam_a' });
+    expect(root(card).querySelector('dialog')).toBeNull();
+  });
+
+  it('marks panorama tiles', async () => {
+    const card = await mount({ device: DEVICE });
+    const [wide, plain] = root(card).querySelectorAll<HTMLImageElement>('.webcam img');
+    for (const [img, width] of [
+      [wide, 4952],
+      [plain, 1280],
+    ] as const) {
+      Object.defineProperty(img, 'naturalWidth', { value: width });
+      Object.defineProperty(img, 'naturalHeight', { value: 720 });
+      img.dispatchEvent(new Event('load'));
+    }
+    expect([...root(card).querySelectorAll('.webcam')].map((tile) => tile.classList.contains('panorama'))).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   it('formats numbers with the user number format, not the raw state', async () => {
     const hass = makeHass({ locale: { language: 'en', number_format: 'decimal_comma' } });
     const card = await mount({ device: DEVICE }, hass);

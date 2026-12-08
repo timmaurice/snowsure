@@ -755,6 +755,23 @@ button {
   }
 }
 
+// Only panoramas carry the mark: the tile shows just their middle.
+.panorama-badge {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 3px;
+  border-radius: 50%;
+  --mdc-icon-size: 16px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.45);
+
+  .webcam.panorama & {
+    display: inline-flex;
+  }
+}
+
 .webcam-empty {
   display: flex;
   flex-direction: column;
@@ -876,7 +893,8 @@ button {
 }
 
 // Trail map PDF in a modal; the browser's own PDF viewer does the rendering.
-dialog.trail-map {
+// The trail map and the webcam dialog.
+dialog {
   width: min(1200px, 95vw);
   height: min(1000px, 90vh);
   max-width: none;
@@ -938,6 +956,65 @@ dialog.trail-map {
     height: 100dvh;
     border-radius: 0;
   }
+}
+
+// A photo takes the height it needs; a panorama the dialog's full width.
+// fit-content, not auto: a modal's top and bottom are 0, auto would stretch.
+dialog.webcam-dialog {
+  height: fit-content;
+  max-height: 90vh;
+
+  @media (max-width: 600px) {
+    height: 100dvh;
+    max-height: none;
+  }
+}
+
+.cam-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px 16px;
+
+  img {
+    max-width: 100%;
+    max-height: calc(90vh - 120px);
+    object-fit: contain;
+    border-radius: 8px;
+    user-select: none;
+  }
+
+  // Full height, scrolled sideways: by touch, a mouse drag or the wheel.
+  // Starts at the left edge: centred, an overflowing left part could not be scrolled to.
+  &.panorama {
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    cursor: grab;
+    overscroll-behavior-x: contain;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    img {
+      flex: none;
+      height: min(60vh, 560px);
+      max-width: none;
+      max-height: none;
+    }
+  }
+}
+
+.dialog-subtitle {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: var(--secondary-text-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dialog-header {

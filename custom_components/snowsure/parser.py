@@ -293,6 +293,11 @@ def parse_avalanche(payload: dict[str, Any] | None) -> dict[str, Any]:
 _LIVE_IMAGE_TYPES = frozenset({"image"})
 _LIVE_IMAGE_FILE_TYPES = frozenset({"panomax", "skaping"})
 _IMAGE_FILE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
+# Panomax's live JPEG comes in sizes; SnowSure links a 300 px high strip that
+# blurs in the card's panorama view. "recent_default" is 800 px high. The URL
+# scheme is Panomax's, not documented: the small one stays as the fallback.
+_PANOMAX_SMALL_SUFFIXES = ("/recent_optimized.jpg", "/recent_reduced.jpg")
+_PANOMAX_DEFAULT_SUFFIX = "/recent_default.jpg"
 # YouTube "webcams" are streams; their thumbnail is a video poster, often 404.
 _SKIPPED_WEBCAM_TYPES = frozenset({"youtube"})
 
@@ -343,7 +348,18 @@ def parse_webcams(raw: Any) -> list[dict[str, str | None]]:
         if not name or not image or webcam_key(name) in seen:
             continue
         seen.add(webcam_key(name))
-        cams.append({"name": name, "image_url": image, "page_url": page, "credit": _str(cam.get("credit"))})
+        fallback = None
+        if cam.get("type") == "panomax" and image.endswith(_PANOMAX_SMALL_SUFFIXES):
+            fallback, image = image, image.rsplit("/", 1)[0] + _PANOMAX_DEFAULT_SUFFIX
+        cams.append(
+            {
+                "name": name,
+                "image_url": image,
+                "fallback_url": fallback,
+                "page_url": page,
+                "credit": _str(cam.get("credit")),
+            }
+        )
     return cams
 
 
