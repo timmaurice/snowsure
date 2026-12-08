@@ -381,6 +381,17 @@ describe('render', () => {
     expect(root(card).querySelector('dialog')).toBeNull();
   });
 
+  it('drops an open dialog when the card leaves the page, so back/forward does not bring it back inline', async () => {
+    const card = await mount({ device: DEVICE });
+    root(card).querySelectorAll<HTMLButtonElement>('.webcam')[0].click();
+    await openTrailMap(card);
+    expect(root(card).querySelectorAll('dialog')).toHaveLength(2);
+    card.remove();
+    document.body.appendChild(card);
+    await card.updateComplete;
+    expect(root(card).querySelector('dialog')).toBeNull();
+  });
+
   it('marks panorama tiles', async () => {
     const card = await mount({ device: DEVICE });
     const [wide, plain] = root(card).querySelectorAll<HTMLImageElement>('.webcam img');

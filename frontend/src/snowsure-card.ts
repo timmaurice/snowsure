@@ -523,6 +523,9 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this._setScoreOpen(false);
+    // Leaving the view drops a dialog from the top layer but keeps it open: back would show it inline.
+    this._closeWebcam();
+    this._closeTrailMap();
   }
 
   /** SnowSure's terms require the credit with a visible link wherever the data is shown. */

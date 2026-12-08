@@ -324,7 +324,7 @@ const pe={attribute:!0,type:String,converter:v,reflect:!1,hasChanged:y},ue=(e=pe
       >
         ${Te(a,"card.history")}
       </button>
-    </div>`}_setScoreOpen(e){this._scoreOpen=e;const t=e?"addEventListener":"removeEventListener";window[t]("click",this._onOutsideScore,!0),window[t]("keydown",this._onScoreKey)}disconnectedCallback(){super.disconnectedCallback(),this._setScoreOpen(!1)}_renderHeader(e,t){const a=this.hass,{open:o,score:i,season_opening:n,resort_image:r}=t.byKey,s=Se(i)?Oe(i.state):null,l=i?.attributes.rating_color||"var(--primary-color)",c=this._config.show_score&&null!==s,d=i?.attributes.trend,h=c?this._scoreParts(i.attributes):[],p=r?.attributes.entity_picture,u=this._config.show_image&&Se(r)&&p?p:void 0,m=Se(o)&&"off"===o.state&&Se(n)&&n.state>(new Date).toLocaleDateString("sv-SE");return K`
+    </div>`}_setScoreOpen(e){this._scoreOpen=e;const t=e?"addEventListener":"removeEventListener";window[t]("click",this._onOutsideScore,!0),window[t]("keydown",this._onScoreKey)}disconnectedCallback(){super.disconnectedCallback(),this._setScoreOpen(!1),this._closeWebcam(),this._closeTrailMap()}_renderHeader(e,t){const a=this.hass,{open:o,score:i,season_opening:n,resort_image:r}=t.byKey,s=Se(i)?Oe(i.state):null,l=i?.attributes.rating_color||"var(--primary-color)",c=this._config.show_score&&null!==s,d=i?.attributes.trend,h=c?this._scoreParts(i.attributes):[],p=r?.attributes.entity_picture,u=this._config.show_image&&Se(r)&&p?p:void 0,m=Se(o)&&"off"===o.state&&Se(n)&&n.state>(new Date).toLocaleDateString("sv-SE");return K`
       <div class="header ${u?"with-image":""}" style=${u?`--hero: url("${u}")`:""}>
         <div class="title">
           <div class="name">${e}</div>
