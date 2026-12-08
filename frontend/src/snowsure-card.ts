@@ -174,6 +174,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   @state() private _webcam?: number;
   /** A mouse drag through a panorama: where it started. */
   private _pan?: { x: number; left: number };
+  /** While the pointer is down on the panorama overview: how far from the frame's middle it grabbed. */
+  private _stripGrab?: number;
   /** Where the user clicked to zoom (0..1 of the image), to scroll there afterwards. */
   private _zoomFocus?: { x: number; y: number };
 
@@ -1422,14 +1424,35 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     view?.scrollBy({ left: direction * view.clientWidth * 0.8, behavior: 'smooth' });
   }
 
-  /** A click on the overview centres that spot. */
-  private _jumpTo(ev: MouseEvent): void {
+  /**
+   * Pressing beside the frame centres that spot; pressing on the frame grabs it
+   * where it was hit. Either way a drag moves the frame along.
+   */
+  private _onStripDown(ev: PointerEvent): void {
     const strip = ev.currentTarget as HTMLElement;
     const view = this._camView(strip);
     const box = strip.getBoundingClientRect();
+    if (ev.button !== 0 || !view || box.width <= 0 || view.scrollWidth <= 0) return;
+    strip.setPointerCapture?.(ev.pointerId);
+    const scale = box.width / view.scrollWidth;
+    const frameLeft = box.left + view.scrollLeft * scale;
+    const frameWidth = view.clientWidth * scale;
+    const onFrame = ev.clientX >= frameLeft && ev.clientX <= frameLeft + frameWidth;
+    this._stripGrab = onFrame ? ev.clientX - (frameLeft + frameWidth / 2) : 0;
+    this._centreAt(strip, ev.clientX);
+  }
+
+  private _onStripMove(ev: PointerEvent): void {
+    if (this._stripGrab !== undefined) this._centreAt(ev.currentTarget as HTMLElement, ev.clientX);
+  }
+
+  /** Puts the frame's middle at x, less the offset where it was grabbed. */
+  private _centreAt(strip: HTMLElement, x: number): void {
+    const view = this._camView(strip);
+    const box = strip.getBoundingClientRect();
     if (!view || box.width <= 0) return;
-    const at = (ev.clientX - box.left) / box.width;
-    view.scrollTo({ left: at * view.scrollWidth - view.clientWidth / 2, behavior: 'smooth' });
+    const at = (x - (this._stripGrab ?? 0) - box.left) / box.width;
+    view.scrollLeft = at * view.scrollWidth - view.clientWidth / 2;
   }
 
   // Touch scrolls natively; a mouse drags, and its wheel turns sideways.
@@ -1552,10 +1575,18 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
               <ha-icon icon="mdi:chevron-right"></ha-icon>
             </button>
           </div>
-          <button class="cam-overview" title=${localize(hass, 'card.panorama_overview')} @click=${this._jumpTo}>
+          <div
+            class="cam-overview"
+            aria-hidden="true"
+            title=${localize(hass, 'card.panorama_overview')}
+            @pointerdown=${this._onStripDown}
+            @pointermove=${this._onStripMove}
+            @pointerup=${() => (this._stripGrab = undefined)}
+            @pointercancel=${() => (this._stripGrab = undefined)}
+          >
             <img src=${cam.attributes.entity_picture as string} alt="" draggable="false" />
             <span class="cam-window"></span>
-          </button>
+          </div>
         </div>
       </dialog>
     `;

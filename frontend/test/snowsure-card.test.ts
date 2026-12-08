@@ -352,13 +352,26 @@ describe('render', () => {
     // The arrows turn by most of a screen; the overview centres the clicked spot.
     const view = dialog.querySelector<HTMLElement>('.cam-view')!;
     view.scrollBy = vi.fn();
-    view.scrollTo = vi.fn();
     dialog.querySelector<HTMLButtonElement>('.cam-arrow.end')!.click();
     expect(vi.mocked(view.scrollBy).mock.calls[0][0]).toMatchObject({ behavior: 'smooth' });
-    const overview = dialog.querySelector<HTMLButtonElement>('.cam-overview')!;
+    // Pressing on the overview centres that spot, dragging moves along, release stops.
+    const overview = dialog.querySelector<HTMLElement>('.cam-overview')!;
     overview.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
-    overview.dispatchEvent(new MouseEvent('click', { clientX: 150 }));
-    expect(view.scrollTo).toHaveBeenCalled();
+    const scrolled = vi.fn();
+    Object.defineProperty(view, 'scrollWidth', { value: 3000 });
+    Object.defineProperty(view, 'clientWidth', { value: 1000 });
+    Object.defineProperty(view, 'scrollLeft', { get: () => 0, set: scrolled, configurable: true });
+    // The frame covers 0–100 of the 300 px strip: a press beside it centres there.
+    overview.dispatchEvent(new MouseEvent('pointerdown', { clientX: 150 }));
+    overview.dispatchEvent(new MouseEvent('pointermove', { clientX: 240 }));
+    overview.dispatchEvent(new MouseEvent('pointerup', { clientX: 240 }));
+    overview.dispatchEvent(new MouseEvent('pointermove', { clientX: 30 }));
+    expect(scrolled.mock.calls.map(([left]) => left)).toEqual([1000, 1900]);
+    // A press on the frame grabs it where it was hit: no jump, then it follows.
+    scrolled.mockClear();
+    overview.dispatchEvent(new MouseEvent('pointerdown', { clientX: 20 }));
+    overview.dispatchEvent(new MouseEvent('pointermove', { clientX: 50 }));
+    expect(scrolled.mock.calls.map(([left]) => Math.round(left))).toEqual([0, 300]);
 
     const listener = vi.fn();
     card.addEventListener('hass-more-info', listener);

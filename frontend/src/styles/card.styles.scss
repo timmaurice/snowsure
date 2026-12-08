@@ -1011,6 +1011,8 @@ dialog.webcam-dialog {
     overflow-y: hidden;
     cursor: grab;
     overscroll-behavior-x: contain;
+    // The overview below shows where one is; a scrollbar would say it twice.
+    scrollbar-width: none;
 
     &:active {
       cursor: grabbing;
@@ -1069,7 +1071,14 @@ dialog.webcam-dialog {
   padding: 0;
   overflow: hidden;
   border-radius: 6px;
-  cursor: pointer;
+  cursor: grab;
+  // A drag here moves the frame, not the page.
+  touch-action: none;
+  user-select: none;
+
+  &:active {
+    cursor: grabbing;
+  }
 
   .panorama & {
     display: block;
