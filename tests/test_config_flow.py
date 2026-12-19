@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pytest
 from homeassistant import config_entries
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
@@ -63,12 +64,16 @@ async def test_flow_stores_key(hass: HomeAssistant, mock_api: AiohttpClientMocke
     assert result["data"][CONF_API_KEY] == "test-key"
 
 
-async def test_cannot_connect_is_retryable(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+async def test_cannot_connect_is_retryable(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, caplog: pytest.LogCaptureFixture
+) -> None:
     aioclient_mock.get(RESORTS_URL, status=503)
     result = await _start(hass)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "cannot_connect"}
+    # The form only says "try again"; the log carries the reason for a bug report.
+    assert "Could not load the SnowSure resort list: SnowSure answered HTTP 503" in caplog.text
 
 
 async def test_invalid_auth(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:

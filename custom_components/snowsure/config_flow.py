@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Mapping
 from typing import Any
 
@@ -46,6 +47,8 @@ from .const import (
 )
 from .parser import picked_webcams, webcam_key
 
+_LOGGER = logging.getLogger(__name__)
+
 _API_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
@@ -82,7 +85,9 @@ class SnowsureConfigFlow(ConfigFlow, domain=DOMAIN):
             self._resorts = await client.async_get_resorts()
         except SnowsureAuthError:
             return "invalid_auth"
-        except SnowsureError:
+        except SnowsureError as err:
+            # The form can only say "try again"; the log says why (timeout, HTTP 5xx, 429 ...).
+            _LOGGER.warning("Could not load the SnowSure resort list: %s", err)
             return "cannot_connect"
         if not self._resorts:
             return "no_resorts"
@@ -106,7 +111,7 @@ class SnowsureConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_country(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Narrow ~580 resorts down by country."""
+        """Narrow ~850 resorts down by country."""
         if user_input is not None:
             self._country = user_input[CONF_COUNTRY]
             return await self.async_step_resort()
@@ -182,7 +187,8 @@ class SnowsureConfigFlow(ConfigFlow, domain=DOMAIN):
                 await client.async_get_resort(entry.data[CONF_RESORT])
             except SnowsureAuthError:
                 errors["base"] = "invalid_auth"
-            except SnowsureError:
+            except SnowsureError as err:
+                _LOGGER.warning("Could not check the SnowSure API key: %s", err)
                 errors["base"] = "cannot_connect"
             else:
                 data = {k: v for k, v in entry.data.items() if k != CONF_API_KEY}
