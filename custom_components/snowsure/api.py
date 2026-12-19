@@ -21,7 +21,7 @@ from .demo import (
     demo_snowpack,
 )
 
-# The resort list is ~1 MB for the whole catalogue and takes a few seconds;
+# The resort list is ~1.6 MB for the whole catalogue and takes a few seconds;
 # everything else answers in well under a second.
 REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=30, connect=10)
 LIST_TIMEOUT = aiohttp.ClientTimeout(total=90, connect=10)
@@ -30,7 +30,7 @@ LIST_TIMEOUT = aiohttp.ClientTimeout(total=90, connect=10)
 # else is rejected before it is put into a URL path.
 _SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
-# The catalogue has ~580 resorts and the endpoint returns up to 1000 per page.
+# The catalogue has ~850 resorts and the endpoint returns up to 1000 per page.
 # The cursor loop is bounded so a misbehaving cursor cannot spin forever.
 _LIST_PAGE_SIZE = 1000
 _MAX_LIST_PAGES = 10

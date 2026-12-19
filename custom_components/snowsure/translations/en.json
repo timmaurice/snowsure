@@ -41,7 +41,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Could not reach snowsure.ai. Please try again later.",
+      "cannot_connect": "Could not reach snowsure.ai. Please try again later; the Home Assistant log has the reason.",
       "invalid_auth": "SnowSure rejected the API key.",
       "no_resorts": "SnowSure returned no resorts."
     },

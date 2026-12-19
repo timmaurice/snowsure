@@ -41,7 +41,7 @@
       }
     },
     "error": {
-      "cannot_connect": "snowsure.ai ist nicht erreichbar. Bitte später erneut versuchen.",
+      "cannot_connect": "snowsure.ai ist nicht erreichbar. Bitte später erneut versuchen; der Grund steht im Home-Assistant-Protokoll.",
       "invalid_auth": "SnowSure hat den API-Schlüssel abgelehnt.",
       "no_resorts": "SnowSure hat keine Skigebiete geliefert."
     },
