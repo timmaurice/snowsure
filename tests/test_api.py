@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from custom_components.snowsure import api
 from custom_components.snowsure.api import (
     SnowsureAuthError,
     SnowsureClient,
@@ -19,9 +22,12 @@ from custom_components.snowsure.api import (
 
 from .conftest import AVALANCHE_URL, RESORT_URL, RESORTS_URL, SLUG, AiohttpClientMocker, load_fixture
 
+MANIFEST = Path(api.__file__).parent / "manifest.json"
+pytestmark = pytest.mark.usefixtures("loaded_integration")
+
 
 def _client(hass: HomeAssistant, api_key: str | None = None) -> SnowsureClient:
-    return SnowsureClient(async_get_clientsession(hass), api_key)
+    return SnowsureClient(hass, api_key)
 
 
 async def test_get_resort_returns_data(hass: HomeAssistant, mock_api: AiohttpClientMocker) -> None:
@@ -36,7 +42,8 @@ async def test_no_authorization_header_without_key(hass: HomeAssistant, mock_api
     await _client(hass).async_get_resort(SLUG)
     headers = mock_api.mock_calls[-1][3]
     assert "Authorization" not in headers
-    assert headers["User-Agent"].startswith("HomeAssistant snowsure")
+    version = json.loads(MANIFEST.read_text(encoding="utf-8"))["version"]
+    assert headers["User-Agent"] == f"HomeAssistant snowsure/{version}"
 
 
 async def test_key_is_sent_as_bearer(hass: HomeAssistant, mock_api: AiohttpClientMocker) -> None:

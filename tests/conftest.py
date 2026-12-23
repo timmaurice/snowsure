@@ -7,8 +7,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
-from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from homeassistant.core import HomeAssistant
+from homeassistant.loader import async_get_integration
+
+try:
+    from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+    from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+except ModuleNotFoundError:
+    # Cores before 2026.11 have no pytest-homeassistant; CI tests the minimum with its predecessor.
+    from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed  # noqa: F401
+    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
+
+    @pytest.fixture(autouse=True)
+    def _custom_integrations(enable_custom_integrations: None) -> None:
+        """The predecessor hides custom_components/ unless a test asks for it."""
+
 
 from custom_components.snowsure.const import API_URL, CONF_COUNTRY, CONF_RESORT, CONF_RESORT_NAME, DOMAIN
 
@@ -24,6 +37,12 @@ RESORTS_URL = f"{API_URL}/resorts"
 
 def load_fixture(name: str) -> Any:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+async def loaded_integration(hass: HomeAssistant) -> None:
+    """Load the manifest, as Home Assistant does before any code of the integration runs."""
+    await async_get_integration(hass, DOMAIN)
 
 
 @pytest.fixture

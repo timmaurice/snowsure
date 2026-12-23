@@ -1,3 +1,4 @@
+import { PropertyValues } from 'lit';
 import { HassEntity, HomeAssistant } from './types';
 
 export const PLATFORM = 'snowsure';
@@ -69,4 +70,30 @@ export function snowsureDevices(hass: HomeAssistant | undefined, entityIds: stri
 
 export function isAvailable(entity: HassEntity | undefined): entity is HassEntity {
   return Boolean(entity) && entity!.state !== 'unavailable' && entity!.state !== 'unknown';
+}
+
+/** SnowSure's entity ids, found once per registry: HA replaces `hass.entities` only when the registry changes. */
+let known: { entities: HomeAssistant['entities']; ids: string[] } | undefined;
+
+function snowsureIds({ entities }: HomeAssistant): string[] {
+  if (known?.entities !== entities) {
+    known = { entities, ids: Object.keys(entities ?? {}).filter((id) => entities[id].platform === PLATFORM) };
+  }
+  return known!.ids;
+}
+
+/**
+ * Whether an update touches anything a card shows. HA hands every card a new
+ * `hass` on each state change in the house; most have nothing to do with SnowSure.
+ */
+export function affectsCard(changed: PropertyValues, hass: HomeAssistant | undefined): boolean {
+  const old = changed.get('hass') as HomeAssistant | undefined;
+  if (!old || !hass || changed.size > 1) return true;
+  return (
+    old.entities !== hass.entities ||
+    old.devices !== hass.devices ||
+    old.locale !== hass.locale ||
+    old.language !== hass.language ||
+    snowsureIds(hass).some((id) => old.states[id] !== hass.states[id])
+  );
 }

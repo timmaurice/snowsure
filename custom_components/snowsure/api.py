@@ -7,8 +7,11 @@ from dataclasses import dataclass
 from typing import Any
 
 import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.loader import async_get_loaded_integration
 
-from .const import API_URL, USER_AGENT
+from .const import API_URL, DOMAIN
 from .demo import (
     DEMO_COUNTRY,
     DEMO_NAME,
@@ -85,12 +88,14 @@ class SnowsureClient:
     callers - those get the 14-day forecast instead of seven days.
     """
 
-    def __init__(self, session: aiohttp.ClientSession, api_key: str | None = None) -> None:
-        self._session = session
+    def __init__(self, hass: HomeAssistant, api_key: str | None = None) -> None:
+        self._session = async_get_clientsession(hass)
+        # Names the version, so SnowSure can tell a current install from an old one.
+        self._user_agent = f"HomeAssistant snowsure/{async_get_loaded_integration(hass, DOMAIN).version}"
         self._api_key = (api_key or "").strip() or None
 
     def _headers(self) -> dict[str, str]:
-        headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
+        headers = {"Accept": "application/json", "User-Agent": self._user_agent}
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         return headers

@@ -1,4 +1,4 @@
-import { LitElement, TemplateResult, html, nothing, svg, unsafeCSS } from 'lit';
+import { LitElement, PropertyValues, TemplateResult, html, nothing, svg, unsafeCSS } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import {
   ForecastBand,
@@ -20,7 +20,7 @@ import {
   FORECAST_BANDS,
   STAT_KEYS,
 } from './defaults';
-import { ResortEntities, isAvailable, resortEntities, snowsureDevices } from './entities';
+import { ResortEntities, affectsCard, isAvailable, resortEntities, snowsureDevices } from './entities';
 import { entityDigits, formatDate, formatNumber, formatWeekday, localToday, toNumber } from './format';
 import { localize, tryLocalize } from './localize';
 import { ratingText, snowQualityText, weatherIcon, weatherText } from './weather';
@@ -109,6 +109,9 @@ const TREND_ICONS: Record<string, string> = {
 
 const CM_PER_INCH = 2.54;
 
+/** A bulletin expires and a day begins without a state change, so a card this old renders again. */
+const RENDER_MAX_AGE_MS = 60_000;
+
 /** Wider than this many times its height, a webcam picture is a panorama. */
 const PANORAMA_RATIO = 2.5;
 
@@ -180,6 +183,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   private _stripGrab?: number;
   /** Where the user clicked to zoom (0..1 of the image), to scroll there afterwards. */
   private _zoomFocus?: { x: number; y: number };
+
+  private _renderedAt = 0;
 
   static styles = unsafeCSS(styles);
 
@@ -266,7 +271,12 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     return `${open === null ? '–' : formatNumber(open, hass)}${total === null ? '' : ` / ${formatNumber(total, hass)}`}`;
   }
 
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    return affectsCard(changed, this.hass) || Date.now() - this._renderedAt >= RENDER_MAX_AGE_MS;
+  }
+
   protected render(): TemplateResult | typeof nothing {
+    this._renderedAt = Date.now();
     if (!this._config || !this.hass) return nothing;
 
     const resort = resortEntities(this.hass, this._config.device);

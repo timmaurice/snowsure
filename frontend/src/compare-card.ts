@@ -3,7 +3,7 @@ import { property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { ForecastBand, ForecastDay, HassEntity, HomeAssistant, LovelaceCard, LovelaceCardEditor } from './types';
 import { FORECAST_BANDS } from './defaults';
-import { isAvailable, resortEntities, snowsureDevices } from './entities';
+import { affectsCard, isAvailable, resortEntities, snowsureDevices } from './entities';
 import { formatNumber, toNumber } from './format';
 import { avalancheIcon } from './icons';
 import { ATTRIBUTION, SNOWSURE_URL, upstreamCredits } from './credits';
@@ -152,6 +152,10 @@ export class SnowsureCompareCard extends LitElement implements LovelaceCard {
       .map((device) => compareRow(hass, device, c.days!, this._activeBand))
       .filter((row): row is CompareRow => row !== null);
     return sortRows(rows, c.sort!);
+  }
+
+  protected shouldUpdate(changed: PropertyValues): boolean {
+    return affectsCard(changed, this.hass);
   }
 
   /** A height switch re-ranks the rows: note where each one was... */

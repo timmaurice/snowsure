@@ -6,7 +6,6 @@ from datetime import date
 
 import pytest
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from custom_components.snowsure.api import SnowsureClient
 from custom_components.snowsure.binary_sensor import powder_outlook
@@ -29,11 +28,12 @@ def test_demo_covers_the_cases() -> None:
     assert (data["depth_summit"], data["is_open"], data["score"]) == (85, True, 72)
 
 
+@pytest.mark.usefixtures("loaded_integration")
 async def test_demo_only_with_the_flag(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     aioclient_mock.get(RESORTS_URL, json=load_fixture("resorts.json"))
-    client = SnowsureClient(async_get_clientsession(hass), None)
+    client = SnowsureClient(hass)
 
     monkeypatch.delenv("SNOWSURE_DEMO", raising=False)
     assert DEMO_SLUG not in [resort.slug for resort in await client.async_get_resorts()]

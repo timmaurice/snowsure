@@ -27,6 +27,8 @@ This custom integration for Home Assistant fetches ski resort data from [SnowSur
 
 <!-- ha-marketplace:exclude-start -->
 
+The integration needs Home Assistant 2026.9.3 or newer.
+
 ### Marketplace or HACS (Recommended)
 
 This integration is in the default catalog. From Home Assistant 2026.11, find it under **Settings** → **Marketplace**; on earlier versions, in the [Home Assistant Community Store (HACS)](https://hacs.xyz/). The button opens it in whichever of the two your Home Assistant has:
@@ -190,7 +192,7 @@ band: summit # optional start: base, mid or summit; unset = each resort's foreca
 
 All data comes from the [SnowSure](https://www.snowsure.ai) public API and is shown with the credit "Data by SnowSure.ai", as SnowSure's terms require. The credit stays in English in every language, because the terms name it word for word. SnowSure builds on weather models and station networks such as Open-Meteo, ECMWF, DWD and SLF, and its API lists their credits with every resort. The integration keeps that list in the `sources` attribute of each resort's "Last updated" sensor, and both cards show it behind the ⓘ in the footer's right corner, as a popover on hover or tap. Webcam tiles name the image owner SnowSure gives for each camera.
 
-Each resort refreshes every 30 minutes by default (15–360 in the options). A refresh asks for the resort, its avalanche bulletin, the forecast trend and the snowpack. SnowSure's bluebird list covers all resorts and is fetched once for all of them. Without access to a resort's snowpack model, the integration asks for it only once a day.
+Each resort refreshes every 30 minutes by default (15–360 in the options). A refresh asks for the resort, the forecast trend and the snowpack. SnowSure's bluebird list covers all resorts and is fetched once for all of them. The avalanche bulletin comes out once or twice a day, so it is asked for every three hours; a new one can show up here up to three hours late. If it cannot be fetched, the last one stays for up to a day. Without access to a resort's snowpack model, the integration asks for it only once a day.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -209,9 +211,11 @@ Each resort refreshes every 30 minutes by default (15–360 in the options). A r
 2.  **Install dependencies:**
 
     ```bash
-    pip install .[dev]
+    pip install .[dev] -c https://raw.githubusercontent.com/home-assistant/core/master/homeassistant/package_constraints.txt
     npm ci
     ```
+
+    The constraints file holds the library versions the current Home Assistant ships. Without it pip picks newer ones that break the tests.
 
 3.  **Run the backend tests:**
 

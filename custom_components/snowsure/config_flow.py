@@ -10,7 +10,6 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
@@ -80,7 +79,7 @@ class SnowsureConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _async_fetch_resorts(self, api_key: str | None) -> str | None:
         """Load the catalogue; return an error key or None."""
-        client = SnowsureClient(async_get_clientsession(self.hass), api_key)
+        client = SnowsureClient(self.hass, api_key)
         try:
             self._resorts = await client.async_get_resorts()
         except SnowsureAuthError:
@@ -180,7 +179,7 @@ class SnowsureConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             api_key = _clean_key(user_input)
-            client = SnowsureClient(async_get_clientsession(self.hass), api_key)
+            client = SnowsureClient(self.hass, api_key)
             try:
                 # The resort detail is the cheap request that carries the key's
                 # entitlement, so it doubles as the key check.
