@@ -48,12 +48,12 @@ export function entityDigits(hass: HomeAssistant, entityId: string, state: strin
   return Math.min(decimals, 1);
 }
 
-/** A short weekday ("Mo", "Mon") for an ISO date, in the user's language. */
 /** Today as YYYY-MM-DD in the viewer's time zone; toISOString() would give UTC's day. */
 export function localToday(): string {
   return new Date().toLocaleDateString('sv-SE');
 }
 
+/** A short weekday ("Mo", "Mon") for an ISO date, in the user's language. */
 export function formatWeekday(isoDate: string, hass?: HomeAssistant): string {
   // Noon avoids the date shifting by a day in negative UTC offsets.
   const date = new Date(`${isoDate}T12:00:00`);
