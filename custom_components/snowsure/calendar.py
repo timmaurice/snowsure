@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 from .binary_sensor import powder_settings
 from .coordinator import SnowsureConfigEntry
 from .entity import SnowsureEntity
-from .parser import bluebird_days
+from .parser import band_snowfall, bluebird_days
 
 PARALLEL_UPDATES = 0
 
@@ -58,9 +58,7 @@ def resort_events(data: dict[str, Any], threshold: float, band: str, language: s
             )
     elevation = (data.get("forecast_band_elevations") or {}).get(band)
     for forecast_day in data.get("forecast_daily") or []:
-        amount = forecast_day.get(f"snowfall_{band}")
-        if amount is None:
-            amount = forecast_day.get("snowfall")
+        amount = band_snowfall(forecast_day, band)
         day = _date(forecast_day.get("date"))
         if day is None or amount is None or amount < threshold:
             continue

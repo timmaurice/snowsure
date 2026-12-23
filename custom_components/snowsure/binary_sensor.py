@@ -22,7 +22,7 @@ from .const import (
 )
 from .coordinator import SnowsureConfigEntry, SnowsureCoordinator
 from .entity import SnowsureEntity
-from .parser import bluebird_days
+from .parser import band_snowfall, bluebird_days
 
 PARALLEL_UPDATES = 0
 
@@ -75,17 +75,8 @@ class SnowsureOpenSensor(SnowsureEntity, BinarySensorEntity):
 def powder_outlook(
     daily: list[dict[str, Any]] | None, threshold: float, days: int, band: str
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
-    """The days checked and the first of them that reaches ``threshold`` cm.
-
-    Each day uses the snowfall at ``band`` and falls back to the forecast
-    point's value when SnowSure sent no bands.
-    """
-    checked: list[dict[str, Any]] = []
-    for day in (daily or [])[:days]:
-        amount = day.get(f"snowfall_{band}")
-        if amount is None:
-            amount = day.get("snowfall")
-        checked.append({"date": day.get("date"), "snowfall": amount})
+    """The days checked and the first of them that reaches ``threshold`` cm."""
+    checked = [{"date": day.get("date"), "snowfall": band_snowfall(day, band)} for day in (daily or [])[:days]]
     first = next((day for day in checked if day["snowfall"] is not None and day["snowfall"] >= threshold), None)
     return checked, first
 

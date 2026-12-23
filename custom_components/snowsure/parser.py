@@ -265,6 +265,12 @@ def _add_band_snowfall(daily: list[dict[str, Any]], bands: dict[str, Any]) -> di
     return elevations
 
 
+def band_snowfall(day: dict[str, Any], band: str) -> float | None:
+    """A forecast day's new snow (cm) at ``band``, else at the forecast point; None when SnowSure sent neither."""
+    amount = day.get(f"snowfall_{band}")
+    return amount if amount is not None else day.get("snowfall")
+
+
 def parse_avalanche(payload: dict[str, Any] | None) -> dict[str, Any]:
     """Flatten the avalanche envelope.
 
@@ -452,17 +458,12 @@ def bluebird_days(
     """Clear, dry days after fresh snow in the forecast, plus SnowSure's own predictions."""
     days = daily or []
     found: dict[str, dict[str, Any]] = {}
-
-    def fresh(day: dict[str, Any]) -> float:
-        amount = day.get(f"snowfall_{band}")
-        return float(amount if amount is not None else day.get("snowfall") or 0)
-
     for index in range(1, len(days)):
-        day, before = days[index], days[index - 1]
+        day, fresh = days[index], band_snowfall(days[index - 1], band)
         clear = day.get("weather_code") in BLUEBIRD_CODES
         dry = (day.get("precipitation_probability") or 0) <= BLUEBIRD_MAX_PRECIP_PROB
-        if clear and dry and fresh(before) >= min_fresh and day.get("date"):
-            found[day["date"]] = {"date": day["date"], "fresh_snow": round(fresh(before), 1), "source": "forecast"}
+        if clear and dry and fresh is not None and fresh >= min_fresh and day.get("date"):
+            found[day["date"]] = {"date": day["date"], "fresh_snow": round(fresh, 1), "source": "forecast"}
     for prediction in predictions or []:
         date = prediction["date"]
         found.setdefault(date, {"date": date, "fresh_snow": prediction.get("snowfall"), "source": "snowsure"})
