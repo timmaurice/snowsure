@@ -1,4 +1,4 @@
-"""How many requests a refresh costs: shared bluebird list, locked snowpack kept for a day."""
+"""How many requests a refresh costs: shared bluebird list, bulletin kept for hours, locked snowpack for a day."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from yarl import URL
 
 from custom_components.snowsure.const import API_URL, CONF_COUNTRY, CONF_RESORT, CONF_RESORT_NAME, DOMAIN
 
-from .conftest import BLUEBIRD_URL, SLUG, AiohttpClientMocker, MockConfigEntry, load_fixture
+from .conftest import AVALANCHE_URL, BLUEBIRD_URL, SLUG, AiohttpClientMocker, MockConfigEntry, load_fixture
 
 OTHER = "zermatt-copy"
 
@@ -83,6 +83,51 @@ async def test_bluebird_outage_costs_one_request_per_interval(
     await _setup(hass, second)
     assert _calls(aioclient_mock, BLUEBIRD_URL) == 1
     assert first.runtime_data.last_update_success
+
+
+async def test_avalanche_bulletin_is_kept_for_three_hours(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    _mock_resort(aioclient_mock, SLUG, load_fixture("snowpack.json"))
+    aioclient_mock.get(BLUEBIRD_URL, json=load_fixture("bluebird_predictions.json"))
+    entry = _entry(SLUG)
+    await _setup(hass, entry)
+
+    for _ in range(5):
+        freezer.tick(timedelta(minutes=30))
+        await entry.runtime_data.async_refresh()
+    assert _calls(aioclient_mock, AVALANCHE_URL) == 1
+    assert entry.runtime_data.data["avalanche_level"] == 2
+
+    freezer.tick(timedelta(minutes=30))
+    await entry.runtime_data.async_refresh()
+    assert _calls(aioclient_mock, AVALANCHE_URL) == 2
+
+
+async def test_failed_bulletin_keeps_the_last_one_for_a_day(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, freezer: FrozenDateTimeFactory
+) -> None:
+    aioclient_mock.get(BLUEBIRD_URL, json=load_fixture("bluebird_predictions.json"))
+    _mock_resort(aioclient_mock, SLUG, load_fixture("snowpack.json"))
+    entry = _entry(SLUG)
+    await _setup(hass, entry)
+    aioclient_mock.clear_requests()
+    # The first match answers, so this one wins over the bulletin below.
+    aioclient_mock.get(AVALANCHE_URL, status=503)
+    aioclient_mock.get(BLUEBIRD_URL, json=load_fixture("bluebird_predictions.json"))
+    _mock_resort(aioclient_mock, SLUG, load_fixture("snowpack.json"))
+
+    # A failure is asked again on the next refresh, not three hours later.
+    for hours in (3, 0.5):
+        freezer.tick(timedelta(hours=hours))
+        await entry.runtime_data.async_refresh()
+        assert entry.runtime_data.data["avalanche_level"] == 2
+    assert _calls(aioclient_mock, AVALANCHE_URL) == 2
+
+    # An old danger level must not pass for a current one.
+    freezer.tick(timedelta(hours=21))
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.data["avalanche_level"] is None
 
 
 async def test_locked_snowpack_is_asked_once_a_day(

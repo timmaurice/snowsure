@@ -39,6 +39,10 @@ type SnowsureConfigEntry = ConfigEntry[SnowsureCoordinator]
 
 # The bluebird list covers every resort, so all entries share one copy.
 BLUEBIRD_MAX_AGE = timedelta(minutes=DEFAULT_SCAN_INTERVAL_MINUTES)
+# Warning services publish once or twice a day. While a new bulletin cannot be
+# fetched the last one stays, for a day at most: they are written for one day.
+AVALANCHE_MAX_AGE = timedelta(hours=3)
+AVALANCHE_DROP_AFTER = timedelta(days=1)
 # A locked snowpack (no Pro or My Mountains for this resort) is asked again once a day.
 SNOWPACK_LOCKED_RETRY = timedelta(days=1)
 
@@ -98,6 +102,8 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             name=f"snowsure_{self.slug}",
             update_interval=async_scan_interval(entry),
         )
+        self._avalanche: dict[str, Any] | None = None
+        self._avalanche_fetched_at: datetime | None = None
         self._snowpack: dict[str, Any] | None = None
         self._snowpack_retry_at: datetime | None = None
 
@@ -118,13 +124,7 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except SnowsureError as err:
             raise UpdateFailed(str(err)) from err
 
-        # The bulletin is a separate, optional source: losing it must not take
-        # the snow sensors down with it.
-        try:
-            avalanche: dict[str, Any] | None = await self.client.async_get_avalanche(self.slug)
-        except SnowsureError as err:
-            _LOGGER.debug("Avalanche bulletin for %s unavailable: %s", self.slug, err)
-            avalanche = None
+        avalanche = await self._async_avalanche()
 
         # Optional, like the bulletin: how the forecast changed since yesterday.
         try:
@@ -137,6 +137,25 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         snowpack = await self._async_snowpack()
 
         return parse_resort(detail, avalanche, forecast_runs=runs, bluebird=bluebird, snowpack=snowpack)
+
+    async def _async_avalanche(self) -> dict[str, Any] | None:
+        """The avalanche bulletin, asked for again once it is AVALANCHE_MAX_AGE old.
+
+        A separate, optional source: losing it must not take the snow sensors
+        down with it.
+        """
+        now = dt_util.utcnow()
+        age = now - self._avalanche_fetched_at if self._avalanche_fetched_at else None
+        if age is not None and age < AVALANCHE_MAX_AGE:
+            return self._avalanche
+        try:
+            self._avalanche = await self.client.async_get_avalanche(self.slug)
+            self._avalanche_fetched_at = now
+        except SnowsureError as err:
+            _LOGGER.debug("Avalanche bulletin for %s unavailable: %s", self.slug, err)
+            if age is not None and age >= AVALANCHE_DROP_AFTER:
+                self._avalanche = None
+        return self._avalanche
 
     async def _async_snowpack(self) -> dict[str, Any] | None:
         """The snowpack model's surface label; locked for resorts the key does not cover.
