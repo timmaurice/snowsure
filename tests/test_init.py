@@ -5,12 +5,14 @@ from __future__ import annotations
 from datetime import timedelta
 from types import SimpleNamespace
 
+import pytest
 from homeassistant.components.image import Image
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ATTRIBUTION, CONF_API_KEY, STATE_ON, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.snowsure.binary_sensor import powder_outlook
 from custom_components.snowsure.const import (
@@ -34,6 +36,7 @@ from .conftest import (
     SNOWPACK_URL,
     AiohttpClientMocker,
     MockConfigEntry,
+    async_fire_time_changed,
     load_fixture,
 )
 
@@ -152,6 +155,33 @@ async def test_connection_error_retries_setup(
     mock_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_entry.entry_id)
     assert mock_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+@pytest.mark.parametrize(
+    ("retry_after", "minutes"),
+    [(None, 30), ("0", 30), ("1", 30), ("7200", 120)],
+)
+async def test_rate_limit_never_brings_the_next_poll_forward(
+    hass: HomeAssistant,
+    mock_api: AiohttpClientMocker,
+    mock_entry: MockConfigEntry,
+    retry_after: str | None,
+    minutes: int,
+) -> None:
+    """A 429 waits the poll interval, or Retry-After when that is longer."""
+    await _setup(hass, mock_entry)
+    mock_api.clear_requests()
+    mock_api.get(RESORT_URL, status=429, headers={"Retry-After": retry_after} if retry_after else {})
+    await mock_entry.runtime_data.async_refresh()
+    assert mock_api.call_count == 1
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes - 1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert mock_api.call_count == 1
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=minutes + 1))
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert mock_api.call_count == 2
 
 
 async def test_auth_error_starts_reauth(

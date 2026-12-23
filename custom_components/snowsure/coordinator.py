@@ -111,7 +111,10 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 f"SnowSure does not know the resort '{self.slug}' any more. Remove and re-add it."
             ) from err
         except SnowsureRateLimitError as err:
-            raise UpdateFailed(str(err), retry_after=err.retry_after) from err
+            # Home Assistant waits retry_after instead of the poll interval, so a
+            # shorter one would bring the next request forward.
+            longer = err.retry_after and err.retry_after > self.update_interval.total_seconds()
+            raise UpdateFailed(str(err), retry_after=err.retry_after if longer else None) from err
         except SnowsureError as err:
             raise UpdateFailed(str(err)) from err
 
