@@ -6,7 +6,6 @@ DOMAIN = "snowsure"
 
 BASE_URL = "https://www.snowsure.ai"
 API_URL = f"{BASE_URL}/api/v1"
-USER_AGENT = "HomeAssistant snowsure integration"
 
 ATTRIBUTION = "Data by SnowSure.ai"
 

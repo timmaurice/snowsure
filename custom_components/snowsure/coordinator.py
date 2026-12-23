@@ -12,7 +12,6 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -94,7 +93,7 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     def __init__(self, hass: HomeAssistant, entry: SnowsureConfigEntry) -> None:
         self.slug: str = entry.data[CONF_RESORT]
-        self.client = SnowsureClient(async_get_clientsession(hass), entry.data.get(CONF_API_KEY))
+        self.client = SnowsureClient(hass, entry.data.get(CONF_API_KEY))
         super().__init__(
             hass,
             _LOGGER,
