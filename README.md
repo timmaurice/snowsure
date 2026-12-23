@@ -27,6 +27,8 @@ This custom integration for Home Assistant fetches ski resort data from [SnowSur
 
 <!-- ha-marketplace:exclude-start -->
 
+The integration needs Home Assistant 2026.9.3 or newer.
+
 ### Marketplace or HACS (Recommended)
 
 This integration is in the default catalog. From Home Assistant 2026.11, find it under **Settings** → **Marketplace**; on earlier versions, in the [Home Assistant Community Store (HACS)](https://hacs.xyz/). The button opens it in whichever of the two your Home Assistant has:
@@ -209,9 +211,11 @@ Each resort refreshes every 30 minutes by default (15–360 in the options). A r
 2.  **Install dependencies:**
 
     ```bash
-    pip install .[dev]
+    pip install .[dev] -c https://raw.githubusercontent.com/home-assistant/core/master/homeassistant/package_constraints.txt
     npm ci
     ```
+
+    The constraints file holds the library versions the current Home Assistant ships. Without it pip picks newer ones that break the tests.
 
 3.  **Run the backend tests:**
 
