@@ -199,6 +199,9 @@
     },
     "resort_gone": {
       "message": "SnowSure does not know this ski resort any more. Remove it and add it again."
+    },
+    "key_rejected": {
+      "message": "SnowSure rejected the API key. Enter a new one under Settings > Devices & services."
     }
   }
 }

@@ -10,12 +10,12 @@ import {
 } from './types';
 import { DEFAULTS, ELEMENT_NAME, STAT_KEYS, withoutDefaults } from './defaults';
 import { ResortEntities, affectsCard, isAvailable, resortEntities, snowsureDevices } from './entities';
-import { formatDate, formatNumber, localToday, toNumber } from './format';
+import { formatDate, formatNumber, toNumber } from './format';
 import { statIcon } from './icons';
 import { ATTRIBUTION } from './credits';
 import { localize } from './localize';
 import { hasNoData, outageText } from './outage';
-import { statValue } from './stats';
+import { seasonOpening, statValue } from './stats';
 import { fireEvent } from './utils';
 import styles from './styles/launcher.styles.scss';
 
@@ -110,7 +110,8 @@ abstract class SnowsureLauncher extends LitElement {
     const values = (Array.isArray(stats) ? stats : this._defaultStats)
       .filter((key) => STAT_KEYS.includes(key) && isAvailable(byKey[key]))
       .map((key) => ({ key, value: statValue(hass, key, byKey[key]) }));
-    const outage = hasNoData(resort) && `${localize(hass, 'outage.title')}. ${outageText(hass, device, this)}`;
+    const outage =
+      hasNoData(resort) && [localize(hass, 'outage.title'), outageText(hass, device, this)].filter(Boolean).join('. ');
     const facts = [outage, status, ...values.map(({ key, value }) => `${localize(hass, `card.${key}`)} ${value}`)];
     return {
       device,
@@ -124,11 +125,12 @@ abstract class SnowsureLauncher extends LitElement {
     };
   }
 
-  private _status({ open, season_opening: opening }: ResortEntities['byKey']): string {
-    if (!isAvailable(open)) return '';
-    if (open.state === 'on') return localize(this.hass, 'card.open');
-    return isAvailable(opening) && opening.state > localToday()
-      ? localize(this.hass, 'card.season_opens', { date: formatDate(opening.state, this.hass) })
+  private _status(byKey: ResortEntities['byKey']): string {
+    if (!isAvailable(byKey.open)) return '';
+    if (byKey.open.state === 'on') return localize(this.hass, 'card.open');
+    const opening = seasonOpening(byKey);
+    return opening
+      ? localize(this.hass, 'card.season_opens', { date: formatDate(opening, this.hass) })
       : localize(this.hass, 'card.closed');
   }
 

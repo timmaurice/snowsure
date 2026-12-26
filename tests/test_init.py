@@ -160,6 +160,17 @@ async def test_failed_request_retries_setup_and_says_why(
     assert mock_entry.error_reason_translation_key == key
 
 
+async def test_rejected_key_says_so_and_does_not_retry(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+) -> None:
+    """Not SETUP_RETRY: the cards promise a new attempt only in that state."""
+    aioclient_mock.get(RESORT_URL, status=401)
+    mock_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_entry.entry_id)
+    assert mock_entry.state is ConfigEntryState.SETUP_ERROR
+    assert mock_entry.error_reason_translation_key == "key_rejected"
+
+
 @pytest.mark.parametrize(
     ("retry_after", "minutes"),
     [(None, 30), ("0", 30), ("1", 30), ("7200", 120)],

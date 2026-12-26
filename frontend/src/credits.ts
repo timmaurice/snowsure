@@ -150,7 +150,10 @@ export class SnowsureCredits extends LitElement {
   };
 
   private _onKey = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') this._setOpen(false);
+    if (ev.key !== 'Escape') return;
+    // Only the pop-up closes, not a dialog around the card with it.
+    ev.preventDefault();
+    this._setOpen(false);
   };
 
   private _setOpen(open: boolean): void {

@@ -21,10 +21,10 @@ import {
   STAT_KEYS,
 } from './defaults';
 import { ResortEntities, affectsCard, isAvailable, resortEntities, snowsureDevices } from './entities';
-import { formatDate, formatNumber, formatWeekday, localToday, toNumber } from './format';
+import { formatDate, formatNumber, formatWeekday, toNumber } from './format';
 import { localize, tryLocalize } from './localize';
 import { hasNoData, outageText } from './outage';
-import { entityValue, statValue } from './stats';
+import { entityValue, seasonOpening, statValue } from './stats';
 import { ratingText, weatherIcon, weatherText } from './weather';
 import { fireEvent } from './utils';
 import { AVALANCHE_COLORS, avalancheIcon, statIcon } from './icons';
@@ -509,7 +509,10 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   };
 
   private _onScoreKey = (ev: KeyboardEvent): void => {
-    if (ev.key === 'Escape') this._setScoreOpen(false);
+    if (ev.key !== 'Escape') return;
+    // Only the pop-up closes, not a dialog around the card with it.
+    ev.preventDefault();
+    this._setScoreOpen(false);
   };
 
   private _setScoreOpen(open: boolean): void {
@@ -530,7 +533,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
   /** SnowSure's terms require the credit with a visible link wherever the data is shown. */
   private _renderHeader(name: string, resort: ResortEntities): TemplateResult {
     const hass = this.hass!;
-    const { open, score, season_opening: opening, resort_image: image } = resort.byKey;
+    const { open, score, resort_image: image } = resort.byKey;
     const scoreValue = isAvailable(score) ? toNumber(score.state) : null;
     const color = (score?.attributes.rating_color as string | undefined) || 'var(--primary-color)';
     const showScore = this._config!.show_score && scoreValue !== null;
@@ -540,8 +543,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     const background = this._config!.show_image && isAvailable(image) && picture ? picture : undefined;
 
     // A closed resort says when it opens, if that is still ahead.
-    const isClosed = isAvailable(open) && open.state === 'off';
-    const opensOn = isClosed && isAvailable(opening) && opening.state > localToday();
+    const opensOn = seasonOpening(resort.byKey);
 
     return html`
       <div class="header ${background ? 'with-image' : ''}" style=${background ? `--hero: url("${background}")` : ''}>
@@ -562,7 +564,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
             ${
               opensOn
                 ? html`<span class="season"
-                    >${localize(hass, 'card.season_opens', { date: formatDate(opening.state, hass) })}</span
+                    >${localize(hass, 'card.season_opens', { date: formatDate(opensOn, hass) })}</span
                   >`
                 : nothing
             }

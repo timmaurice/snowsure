@@ -1,5 +1,5 @@
-import { isAvailable } from './entities';
-import { entityDigits, formatNumber, toNumber } from './format';
+import { ResortEntities, isAvailable } from './entities';
+import { entityDigits, formatNumber, localToday, toNumber } from './format';
 import { HassEntity, HomeAssistant, StatKey } from './types';
 import { snowQualityText } from './weather';
 
@@ -26,4 +26,10 @@ export function statValue(hass: HomeAssistant, key: StatKey, entity: HassEntity 
   if (key === 'lifts_open' || key === 'runs_open') return openOfTotal(hass, entity);
   if (key === 'snow_quality') return isAvailable(entity) ? snowQualityText(hass, entity.state) : '–';
   return entityValue(hass, entity);
+}
+
+/** The day a closed resort opens, while that is still ahead. */
+export function seasonOpening({ open, season_opening: opening }: ResortEntities['byKey']): string | undefined {
+  const closed = isAvailable(open) && open.state === 'off';
+  return closed && isAvailable(opening) && opening.state > localToday() ? opening.state : undefined;
 }

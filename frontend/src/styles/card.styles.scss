@@ -892,7 +892,6 @@ button {
   }
 }
 
-// Trail map PDF in a modal; the browser's own PDF viewer does the rendering.
 // One notice needs no columns, however wide the card is.
 .card-content.no-data {
   display: flex;
@@ -920,6 +919,7 @@ button {
   }
 }
 
+// Trail map PDF in a modal; the browser's own PDF viewer does the rendering.
 // The trail map and the webcam dialog.
 dialog {
   width: min(1200px, 95vw);

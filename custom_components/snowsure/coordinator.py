@@ -111,7 +111,7 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         try:
             detail = await self.client.async_get_resort(self.slug)
         except SnowsureAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            raise ConfigEntryAuthFailed(str(err), translation_domain=DOMAIN, translation_key="key_rejected") from err
         except SnowsureNotFoundError as err:
             raise UpdateFailed(
                 f"SnowSure does not know the resort '{self.slug}' any more. Remove and re-add it.",

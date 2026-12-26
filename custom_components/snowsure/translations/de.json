@@ -199,6 +199,9 @@
     },
     "resort_gone": {
       "message": "SnowSure kennt dieses Skigebiet nicht mehr. Entferne es und füge es neu hinzu."
+    },
+    "key_rejected": {
+      "message": "SnowSure hat den API-Schlüssel abgelehnt. Trage unter Einstellungen > Geräte & Dienste einen neuen ein."
     }
   }
 }

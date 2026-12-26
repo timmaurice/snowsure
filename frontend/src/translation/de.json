@@ -200,6 +200,7 @@
     "rejected": "SnowSure lehnt Anfragen gerade ab.",
     "unreachable": "SnowSure ist gerade nicht erreichbar.",
     "resort_gone": "SnowSure kennt dieses Skigebiet nicht mehr. Entferne es und füge es neu hinzu.",
-    "retrying": "Home Assistant versucht es von selbst weiter."
+    "retrying": "Home Assistant versucht es von selbst weiter.",
+    "key_rejected": "SnowSure hat den API-Schlüssel abgelehnt. Trage unter Einstellungen > Geräte & Dienste einen neuen ein."
   }
 }

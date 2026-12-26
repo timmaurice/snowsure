@@ -6,8 +6,8 @@ import { DEVICE, makeHass } from './fixtures';
 
 type Card = LitElement & LovelaceCard;
 
-/** The resort without data; its config entry failed for `reason`. */
-function outage(reason: string | null | Error, language = 'en') {
+/** The resort without data; its config entry is in `state`, for `reason`. */
+function outage(reason: string | null | Error, language = 'en', state = 'setup_retry') {
   const hass = makeHass({ locale: { language, number_format: 'language' } });
   const states = Object.fromEntries(
     Object.entries(hass.states).map(([id, entity]) => [id, { ...entity, state: 'unavailable', attributes: {} }]),
@@ -15,7 +15,7 @@ function outage(reason: string | null | Error, language = 'en') {
   const devices = { [DEVICE]: { ...hass.devices[DEVICE], primary_config_entry: 'entry' } };
   const callWS = vi.fn(async () => {
     if (reason instanceof Error) throw reason;
-    return [{ entry_id: 'entry', error_reason_translation_key: reason }];
+    return [{ entry_id: 'entry', state, error_reason_translation_key: reason }];
   });
   return { hass: { ...hass, states, devices, callWS } as unknown as HomeAssistant, callWS };
 }
@@ -62,10 +62,56 @@ describe('a resort without data', () => {
     );
   });
 
-  it.each([null, 'update_failed_timeout', new Error('no answer')])('says just that for %s', async (reason) => {
+  it.each([null, 'update_failed_timeout'])('says just that it is tried again for the reason %s', async (reason) => {
     expect(text(await mount(outage(reason).hass), '.outage')).toBe(
       'No data from SnowSureHome Assistant tries again on its own.',
     );
+  });
+
+  it('promises a new attempt only when Home Assistant makes one', async () => {
+    // A rejected key waits for the user.
+    expect(text(await mount(outage('key_rejected', 'en', 'setup_error').hass), '.outage')).toBe(
+      'No data from SnowSureSnowSure rejected the API key. Enter a new one under Settings > Devices & services.',
+    );
+    // An outage after a good start, and no answer at all: nobody knows.
+    for (const unknown of [outage(null, 'en', 'loaded'), outage(new Error('no answer'))]) {
+      clock += 3_600_000;
+      expect(text(await mount(unknown.hass), '.outage')).toBe('No data from SnowSure');
+      const badge = await mount(unknown.hass, 'snowsure-badge');
+      expect(badge.shadowRoot!.querySelector('button')!.title).toBe(
+        'Matterhorn Ski Paradise: No data from SnowSure · Data by SnowSure.ai',
+      );
+    }
+  });
+
+  it('shows a reason that comes later, and stops asking once there is data', async () => {
+    const { hass, callWS } = outage(null, 'en', 'setup_in_progress');
+    let later = () => {};
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) => {
+      if (ms) later = run;
+      else queueMicrotask(run);
+      return 0;
+    }) as typeof setTimeout);
+    const badge = await mount(hass, 'snowsure-badge');
+    const title = () => badge.shadowRoot!.querySelector('button')!.title;
+    expect(title()).toContain('No data from SnowSure ·');
+    callWS.mockResolvedValue([
+      { entry_id: 'entry', state: 'setup_retry', error_reason_translation_key: 'rejected' },
+    ] as never);
+    const wait = async () => {
+      clock += 30_000;
+      later();
+      for (let i = 0; i < 5; i++) await badge.updateComplete;
+    };
+    // No state changes in between.
+    await wait();
+    expect(title()).toContain('SnowSure is turning requests away right now.');
+    badge.hass = makeHass();
+    await badge.updateComplete;
+    await wait();
+    const asked = callWS.mock.calls.length;
+    await wait();
+    expect(callWS.mock.calls.length).toBe(asked);
   });
 
   it('has the reason in the tooltip of badge and small card, with one question for all', async () => {

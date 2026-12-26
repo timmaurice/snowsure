@@ -185,6 +185,25 @@ describe.each([TILE, BADGE])('%s dialog', (tag) => {
     expect($(el, 'dialog')).toBeNull();
   });
 
+  it('leaves the dialog open when Escape closes a pop-up of the card', async () => {
+    const hass = makeHass();
+    const score = hass.states['sensor.matterhorn_score'];
+    score.attributes = { ...score.attributes, breakdown: { depth: 4 }, breakdown_max: { depth: 10 } };
+    const card = await open(await mount(tag, {}, hass));
+    // The browser closes a dialog on Escape unless a handler prevents it.
+    const escape = () => {
+      const ev = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      window.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    $(card, '.score')!.click();
+    expect([escape(), escape()]).toEqual([true, false]);
+    const credits = $(card, 'snowsure-credits') as LitElement;
+    await credits.updateComplete;
+    $(credits, 'button')!.click();
+    expect([escape(), escape()]).toEqual([true, false]);
+  });
+
   it('closes when it leaves the page', async () => {
     const el = await mount(tag);
     await open(el);
