@@ -21,11 +21,13 @@ import {
   STAT_KEYS,
 } from './defaults';
 import { ResortEntities, affectsCard, isAvailable, resortEntities, snowsureDevices } from './entities';
-import { entityDigits, formatDate, formatNumber, formatWeekday, localToday, toNumber } from './format';
+import { formatDate, formatNumber, formatWeekday, localToday, toNumber } from './format';
 import { localize, tryLocalize } from './localize';
-import { ratingText, snowQualityText, weatherIcon, weatherText } from './weather';
+import { hasNoData, outageText } from './outage';
+import { entityValue, statValue } from './stats';
+import { ratingText, weatherIcon, weatherText } from './weather';
 import { fireEvent } from './utils';
-import { AVALANCHE_COLORS, avalancheIcon, customStatIcon } from './icons';
+import { AVALANCHE_COLORS, avalancheIcon, statIcon } from './icons';
 import { ATTRIBUTION, SNOWSURE_URL, upstreamCredits } from './credits';
 import {
   BACK_RANGE_PATH,
@@ -43,23 +45,7 @@ import {
 } from './mountain';
 import styles from './styles/card.styles.scss';
 import './compare-card';
-
-/** EAWS danger level colours (1 low ... 5 very high). */
-const STAT_ICONS: Record<StatKey, string> = {
-  // Fallbacks only: the depth tiles draw their own icons (icons.ts).
-  depth_base: 'mdi:arrow-collapse-down',
-  depth_mid: 'mdi:arrow-collapse-vertical',
-  depth_summit: 'mdi:image-filter-hdr',
-  snowfall_24h: 'mdi:weather-snowy',
-  snowfall_7d: 'mdi:weather-snowy-heavy',
-  snowfall_season: 'mdi:snowflake',
-  forecast_7d: 'mdi:calendar-week',
-  runs_open: 'mdi:ski',
-  lifts_open: 'mdi:gondola',
-  temperature_base: 'mdi:thermometer',
-  temperature_summit: 'mdi:thermometer-chevron-up',
-  snow_quality: 'mdi:snowflake-variant',
-};
+import './launcher';
 
 /**
  * Columns for the tile grid, so rows come out even: 6 tiles as 3 + 3 rather
@@ -252,25 +238,6 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     if (entity) fireEvent(this, 'hass-more-info', { entityId: entity.entity_id });
   }
 
-  /** A numeric state with its unit, formatted for the user's locale, or "–". */
-  private _value(entity: HassEntity | undefined): string {
-    if (!this.hass || !isAvailable(entity)) return '–';
-    const number = toNumber(entity.state);
-    if (number === null) return entity.state;
-    const digits = entityDigits(this.hass, entity.entity_id, entity.state);
-    const text = formatNumber(number, this.hass, { maximumFractionDigits: digits, minimumFractionDigits: digits });
-    const unit = entity.attributes.unit_of_measurement;
-    return unit ? `${text} ${unit}` : text;
-  }
-
-  /** "open / total" for lifts and runs. */
-  private _openOfTotal(entity: HassEntity | undefined): string {
-    const hass = this.hass!;
-    const total = toNumber(entity?.attributes.total);
-    const open = isAvailable(entity) ? toNumber(entity.state) : null;
-    return `${open === null ? '–' : formatNumber(open, hass)}${total === null ? '' : ` / ${formatNumber(total, hass)}`}`;
-  }
-
   protected shouldUpdate(changed: PropertyValues): boolean {
     return affectsCard(changed, this.hass) || Date.now() - this._renderedAt >= RENDER_MAX_AGE_MS;
   }
@@ -287,6 +254,26 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
       const key = this._config.device ? 'card.resort_not_found' : 'card.select_resort';
       return html`<ha-card .header=${this._config.title}>
         <div class="card-content hint">${localize(this.hass, key)}</div>
+      </ha-card>`;
+    }
+
+    // Empty tiles and "no webcams" would read as a broken card, "no bulletin" as if there were none.
+    if (hasNoData(resort)) {
+      return html`<ha-card>
+        ${this._renderHeader(name, resort)}
+        <div class="card-content no-data">
+          <div class="outage" role="status">
+            <ha-icon icon="mdi:cloud-off-outline"></ha-icon>
+            <span
+              ><strong>${localize(this.hass, 'outage.title')}</strong>${outageText(
+                this.hass,
+                this._config.device,
+                this,
+              )}</span
+            >
+          </div>
+          ${this._renderFooter(device?.configuration_url, resort)}
+        </div>
       </ha-card>`;
     }
 
@@ -647,12 +634,6 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
     `;
   }
 
-  private _statValue(key: StatKey, entity: HassEntity | undefined): string {
-    if (key === 'lifts_open' || key === 'runs_open') return this._openOfTotal(entity);
-    if (key === 'snow_quality') return isAvailable(entity) ? snowQualityText(this.hass, entity.state) : '–';
-    return this._value(entity);
-  }
-
   private _renderStats(resort: ResortEntities, onMountain = false): TemplateResult | typeof nothing {
     const hass = this.hass!;
     const tiles = (this._config!.stats ?? DEFAULT_STATS).filter(
@@ -666,8 +647,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
           const vsAverage = key === 'depth_base' ? toNumber(entity?.attributes.vs_average_pct) : null;
           return html`
             <button class="stat" @click=${() => this._moreInfo(entity)}>
-              ${customStatIcon(key) ?? html`<ha-icon .icon=${STAT_ICONS[key]}></ha-icon>`}
-              <span class="stat-value">${this._statValue(key, entity)}</span>
+              ${statIcon(key)}
+              <span class="stat-value">${statValue(hass, key, entity)}</span>
               <span class="stat-label">${localize(hass, `card.${key}`)}</span>
               ${
                 vsAverage !== null
@@ -1223,7 +1204,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
                   @click=${() => this._moreInfo(depth_mid)}
                 >
                   <span class="mountain-place">${localize(hass, 'card.band.mid')} · ${metres(mid)}</span>
-                  <span class="mountain-value">${day ? snowfall('mid') : this._value(depth_mid)}</span>
+                  <span class="mountain-value">${day ? snowfall('mid') : entityValue(hass, depth_mid)}</span>
                 </button>`
             : nothing
         }
@@ -1237,7 +1218,7 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
             >${
               day
                 ? snowfall('summit')
-                : html`${isAvailable(depth_summit) ? this._value(depth_summit) : nothing}
+                : html`${isAvailable(depth_summit) ? entityValue(hass, depth_summit) : nothing}
                   ${tempChip(temperature_summit)}`
             }</span
           >
@@ -1252,7 +1233,8 @@ export class SnowsureCard extends LitElement implements LovelaceCard {
             >${
               day
                 ? snowfall('base')
-                : html`${isAvailable(depth_base) ? this._value(depth_base) : nothing} ${tempChip(temperature_base)}`
+                : html`${isAvailable(depth_base) ? entityValue(hass, depth_base) : nothing}
+                  ${tempChip(temperature_base)}`
             }</span
           >
           ${

@@ -110,16 +110,16 @@
         "name": "Schneehöhe Berg"
       },
       "snowfall_24h": {
-        "name": "Neuschnee 24 h"
+        "name": "Neuschnee letzte 24 h"
       },
       "snowfall_48h": {
-        "name": "Neuschnee 48 h"
+        "name": "Neuschnee letzte 48 h"
       },
       "snowfall_72h": {
-        "name": "Neuschnee 72 h"
+        "name": "Neuschnee letzte 72 h"
       },
       "snowfall_7d": {
-        "name": "Neuschnee 7 Tage"
+        "name": "Neuschnee letzte 7 Tage"
       },
       "snowfall_season": {
         "name": "Schneefall Saison"
@@ -188,6 +188,17 @@
         "mid": "Bergmitte",
         "summit": "Berg"
       }
+    }
+  },
+  "exceptions": {
+    "rejected": {
+      "message": "SnowSure lehnt Anfragen gerade ab (HTTP 429). Home Assistant versucht es von selbst weiter."
+    },
+    "unreachable": {
+      "message": "SnowSure ist nicht erreichbar: {error}"
+    },
+    "resort_gone": {
+      "message": "SnowSure kennt dieses Skigebiet nicht mehr. Entferne es und füge es neu hinzu."
     }
   }
 }

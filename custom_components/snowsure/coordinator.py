@@ -107,21 +107,34 @@ class SnowsureCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._snowpack_retry_at: datetime | None = None
 
     async def _async_update_data(self) -> dict[str, Any]:
+        # The translation keys reach the config entry; the cards say by them why a resort has no data (outage.ts).
         try:
             detail = await self.client.async_get_resort(self.slug)
         except SnowsureAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except SnowsureNotFoundError as err:
             raise UpdateFailed(
-                f"SnowSure does not know the resort '{self.slug}' any more. Remove and re-add it."
+                f"SnowSure does not know the resort '{self.slug}' any more. Remove and re-add it.",
+                translation_domain=DOMAIN,
+                translation_key="resort_gone",
             ) from err
         except SnowsureRateLimitError as err:
             # Home Assistant waits retry_after instead of the poll interval, so a
             # shorter one would bring the next request forward.
             longer = err.retry_after and err.retry_after > self.update_interval.total_seconds()
-            raise UpdateFailed(str(err), retry_after=err.retry_after if longer else None) from err
+            raise UpdateFailed(
+                str(err),
+                retry_after=err.retry_after if longer else None,
+                translation_domain=DOMAIN,
+                translation_key="rejected",
+            ) from err
         except SnowsureError as err:
-            raise UpdateFailed(str(err)) from err
+            raise UpdateFailed(
+                str(err),
+                translation_domain=DOMAIN,
+                translation_key="unreachable",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
         avalanche = await self._async_avalanche()
 

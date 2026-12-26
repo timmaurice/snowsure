@@ -5,8 +5,8 @@
     "score": "SnowSure-Score",
     "depth_base": "Tal",
     "depth_summit": "Berg",
-    "snowfall_24h": "Neuschnee 24 h",
-    "snowfall_7d": "Neuschnee 7 T",
+    "snowfall_24h": "Neuschnee letzte 24 h",
+    "snowfall_7d": "Neuschnee letzte 7 T",
     "forecast_7d": "Prognose 7 T",
     "lifts_open": "Lifte offen",
     "forecast": "Schneeprognose",
@@ -104,6 +104,7 @@
       "thunderstorm_with_heavy_hail": "Gewitter mit starkem Hagel"
     },
     "rating_values": {
+      "superb": "Hervorragend",
       "excellent": "Ausgezeichnet",
       "good": "Gut",
       "solid": "Solide",
@@ -182,5 +183,23 @@
       "sort_depth": "Schneehöhe am Berg"
     },
     "sort_snowfall_today": "Neuschnee heute"
+  },
+  "launcher": {
+    "select": "Skigebiet auswählen",
+    "not_found": "Skigebiet nicht gefunden",
+    "unavailable": "Keine Daten",
+    "editor": {
+      "name": "Name (optional)",
+      "show_name": "Name anzeigen",
+      "stats": "Werte",
+      "card": "Karte im Dialog"
+    }
+  },
+  "outage": {
+    "title": "Keine Daten von SnowSure",
+    "rejected": "SnowSure lehnt Anfragen gerade ab.",
+    "unreachable": "SnowSure ist gerade nicht erreichbar.",
+    "resort_gone": "SnowSure kennt dieses Skigebiet nicht mehr. Entferne es und füge es neu hinzu.",
+    "retrying": "Home Assistant versucht es von selbst weiter."
   }
 }

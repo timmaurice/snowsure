@@ -16,5 +16,15 @@ test.describe('The compare card', () => {
     await expect(card.locator('.amount')).toHaveText(/^25 cm$/);
     await expect(card.locator('.score')).toHaveText('72');
     expect(consoleErrors).toEqual([]);
+
+    // On a slim card the facts wrap: the avalanche icon stays whole.
+    await page.setViewportSize({ width: 340, height: 700 });
+    const right = async (selector: string) => {
+      const box = (await card.locator(selector).boundingBox())!;
+      return box.x + box.width;
+    };
+    await expect(card.locator('.avalanche-icon')).toBeVisible();
+    expect(await right('.avalanche-icon')).toBeLessThanOrEqual((await right('.resort')) + 0.5);
+    expect(await card.locator('.facts').evaluate((facts) => getComputedStyle(facts).overflow)).toBe('visible');
   });
 });

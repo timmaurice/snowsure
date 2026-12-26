@@ -12,6 +12,7 @@ export interface HassDevice {
   name: string | null;
   name_by_user?: string | null;
   configuration_url?: string | null;
+  primary_config_entry?: string | null;
 }
 
 export interface FrontendLocaleData {
@@ -48,6 +49,7 @@ export interface HomeAssistant {
   language: string;
   locale?: FrontendLocaleData;
   localize?: (key: string, ...args: unknown[]) => string;
+  callWS?<T>(message: { type: string; [key: string]: unknown }): Promise<T>;
 }
 
 export interface LovelaceCardConfig {

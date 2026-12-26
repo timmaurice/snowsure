@@ -17,9 +17,22 @@ const ARROWS: Partial<Record<StatKey, string>> = {
   depth_summit: 'M8.24 1.65 11.35 4.76 10.07 6.03 14.6 6.6 14.03 2.07 12.76 3.35 9.65 0.24Z',
 };
 
-export function customStatIcon(key: StatKey): TemplateResult | undefined {
+const STAT_ICONS: Partial<Record<StatKey, string>> = {
+  snowfall_24h: 'mdi:weather-snowy',
+  snowfall_7d: 'mdi:weather-snowy-heavy',
+  snowfall_season: 'mdi:snowflake',
+  forecast_7d: 'mdi:calendar-week',
+  runs_open: 'mdi:ski',
+  lifts_open: 'mdi:gondola',
+  temperature_base: 'mdi:thermometer',
+  temperature_summit: 'mdi:thermometer-chevron-up',
+  snow_quality: 'mdi:snowflake-variant',
+};
+
+/** A value's icon: drawn here for the depths, MDI for the rest. */
+export function statIcon(key: StatKey): TemplateResult {
   const arrow = ARROWS[key];
-  if (!arrow) return undefined;
+  if (!arrow) return html`<ha-icon .icon=${STAT_ICONS[key]}></ha-icon>`;
   return html`<svg class="stat-icon depth-icon" viewBox="0 0 24 24" aria-hidden="true">
     ${svg`<path d=${MOUNTAINS} /><path d=${arrow} />`}
   </svg>`;

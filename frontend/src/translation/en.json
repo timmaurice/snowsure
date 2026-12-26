@@ -5,8 +5,8 @@
     "score": "SnowSure score",
     "depth_base": "Valley",
     "depth_summit": "Summit",
-    "snowfall_24h": "New snow 24h",
-    "snowfall_7d": "New snow 7d",
+    "snowfall_24h": "New snow last 24h",
+    "snowfall_7d": "New snow last 7d",
     "forecast_7d": "Forecast 7d",
     "lifts_open": "Lifts open",
     "forecast": "Snow forecast",
@@ -104,6 +104,7 @@
       "thunderstorm_with_heavy_hail": "Thunderstorm with heavy hail"
     },
     "rating_values": {
+      "superb": "Superb",
       "excellent": "Excellent",
       "good": "Good",
       "solid": "Solid",
@@ -182,5 +183,23 @@
       "sort_depth": "Snow depth at the summit"
     },
     "sort_snowfall_today": "New snow today"
+  },
+  "launcher": {
+    "select": "Select a ski resort",
+    "not_found": "Ski resort not found",
+    "unavailable": "No data",
+    "editor": {
+      "name": "Name (optional)",
+      "show_name": "Show the name",
+      "stats": "Values",
+      "card": "Card in the dialog"
+    }
+  },
+  "outage": {
+    "title": "No data from SnowSure",
+    "rejected": "SnowSure is turning requests away right now.",
+    "unreachable": "SnowSure cannot be reached right now.",
+    "resort_gone": "SnowSure does not know this ski resort any more. Remove it and add it again.",
+    "retrying": "Home Assistant tries again on its own."
   }
 }

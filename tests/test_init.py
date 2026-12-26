@@ -148,13 +148,16 @@ async def test_avalanche_failure_is_not_fatal(
     assert hass.states.get(_entity_id(hass, "sensor", "forecast_7d")).attributes["change_24h"] is None
 
 
-async def test_connection_error_retries_setup(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry
+@pytest.mark.parametrize(("status", "key"), [(502, "unreachable"), (429, "rejected"), (404, "resort_gone")])
+async def test_failed_request_retries_setup_and_says_why(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, mock_entry: MockConfigEntry, status: int, key: str
 ) -> None:
-    aioclient_mock.get(RESORT_URL, status=502)
+    """The cards read the key from the entry (outage.ts) and have a text for each."""
+    aioclient_mock.get(RESORT_URL, status=status)
     mock_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_entry.entry_id)
     assert mock_entry.state is ConfigEntryState.SETUP_RETRY
+    assert mock_entry.error_reason_translation_key == key
 
 
 @pytest.mark.parametrize(

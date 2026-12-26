@@ -893,6 +893,33 @@ button {
 }
 
 // Trail map PDF in a modal; the browser's own PDF viewer does the rendering.
+// One notice needs no columns, however wide the card is.
+.card-content.no-data {
+  display: flex;
+  align-items: stretch;
+}
+
+.outage {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.12);
+  color: var(--secondary-text-color);
+
+  ha-icon {
+    flex: none;
+    --mdc-icon-size: 32px;
+  }
+
+  strong {
+    display: block;
+    font-weight: 500;
+    color: var(--primary-text-color);
+  }
+}
+
 // The trail map and the webcam dialog.
 dialog {
   width: min(1200px, 95vw);

@@ -20,7 +20,7 @@ This custom integration for Home Assistant fetches ski resort data from [SnowSur
 - **Weather, calendar and map**: A `weather` entity with a daily forecast for Home Assistant's weather cards, a snow calendar with season dates, powder and Kaiserwetter days, and each resort on the map dashboard.
 - **Official avalanche danger**: The level from the regional warning service where a bulletin exists — never guessed when there is none.
 - **Webcams and trail maps**: Pick the webcams in the options. Webcams and trail maps open in a dialog; a panorama fills its height there and is dragged or swiped through. Pictures load through Home Assistant, so the browser makes no third-party requests.
-- **Bundled Lovelace cards**: A resort card with a mountain picture (snow depth, temperatures, 0 °C line, the EAWS avalanche diamond), tiles, a tappable forecast and webcams; a compact variant; and a compare card that ranks several resorts.
+- **Bundled Lovelace cards**: A resort card with a mountain picture (snow depth, temperatures, 0 °C line, the EAWS avalanche diamond), tiles, a tappable forecast and webcams; a compact variant; a compare card that ranks several resorts; and a badge and a small card that open the resort card in a wide dialog.
 - **Localization**: English and German.
 
 ## Installation
@@ -105,8 +105,8 @@ For each configured resort, a device with the following entities is created:
 | SnowSure score                                                                                                                                        | 0–100    | yes                |
 | Snow depth valley / summit                                                                                                                            | cm       | yes                |
 | Snow depth mid-mountain                                                                                                                               | cm       | no                 |
-| New snow 24h / 7 days, season snowfall                                                                                                                | cm       | yes                |
-| New snow 48h / 72h                                                                                                                                    | cm       | no                 |
+| New snow last 24h / last 7 days, season snowfall                                                                                                      | cm       | yes                |
+| New snow last 48h / last 72h                                                                                                                          | cm       | no                 |
 | Snow forecast 7 days (attributes `daily`, `change_24h`, `change_48h`: change since the run a day / two days ago)                                      | cm       | yes                |
 | Snow forecast 14 days (Pro only)                                                                                                                      | cm       | no                 |
 | Lifts open / runs open (attribute `total`)                                                                                                            | –        | yes                |
@@ -173,7 +173,37 @@ The card follows its own width, and a compact variant and a compare card sit nex
 - **Kaiserwetter**: Days from the integration's sensor get a sun and a golden column in the forecast, a chip in the header for today or tomorrow, and a blue sky when picked on the mountain.
 - **Forecast trend**: An arrow beside the forecast total shows how the 7-day forecast moved since yesterday.
 - **Trail maps**: The trail map opens in a dialog over the dashboard; ctrl/cmd-click opens it in a new tab. Android's WebView, and so the companion app, cannot show PDFs inline — use the new-tab button there.
+- **Says why there is no data**: When SnowSure turns requests away or cannot be reached, the card says so instead of showing empty tiles; the badge and the small card have the reason in their tooltip. The reason is known while a resort cannot be loaded at all, e.g. after a restart; an outage that begins later just reads "No data from SnowSure".
 - **Follows its width**: In a normal section column everything stacks; from 640 px (a section spanning two columns, or a panel view) it switches to two columns with the mountain as a panorama below.
+
+### Badge and Small Card
+
+For a dashboard with little room: `custom:snowsure-badge` shows one resort in the badge row at the top of a view, `custom:snowsure-tile-card` has one row per resort. A tap opens the resort card in a wide dialog over the dashboard.
+
+| Badges and the small card                                                                                                                                                                                               | The dialog                                                                                                                                                                                                |
+| :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/tile-and-badges.png" alt="Two badges above a small card with four resorts, each with its score, name, summit depth and new snow" width="380"> | <img src="https://raw.githubusercontent.com/timmaurice/snowsure/main/docs/dialog.png" alt="The wide resort card in a dialog over the dimmed dashboard, with a close button above its corner" width="380"> |
+
+```yaml
+type: custom:snowsure-tile-card
+devices: [] # optional: SnowSure resorts in the order of the rows, empty = all
+stats: # optional: values by the resort card's tile names
+  - depth_summit
+  - snowfall_24h
+card: # optional: options for the resort card in the dialog
+  show_webcams: false
+```
+
+```yaml
+type: custom:snowsure-badge
+device: <device id of the resort> # picked in the visual editor
+name: Zermatt # optional
+show_name: true
+stats:
+  - depth_summit
+```
+
+The number on the disc is the SnowSure score in its colour. A closed resort has a grey disc and says "Closed", or when its season opens. A value without data is left out, and so is one that does not fit into the row. `card` works for the badge too.
 
 ### Compare Card
 

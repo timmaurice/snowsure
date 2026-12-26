@@ -110,16 +110,16 @@
         "name": "Snow depth summit"
       },
       "snowfall_24h": {
-        "name": "New snow 24h"
+        "name": "New snow last 24h"
       },
       "snowfall_48h": {
-        "name": "New snow 48h"
+        "name": "New snow last 48h"
       },
       "snowfall_72h": {
-        "name": "New snow 72h"
+        "name": "New snow last 72h"
       },
       "snowfall_7d": {
-        "name": "New snow 7 days"
+        "name": "New snow last 7 days"
       },
       "snowfall_season": {
         "name": "Season snowfall"
@@ -188,6 +188,17 @@
         "mid": "Mid-mountain",
         "summit": "Summit"
       }
+    }
+  },
+  "exceptions": {
+    "rejected": {
+      "message": "SnowSure is turning requests away right now (HTTP 429). Home Assistant tries again on its own."
+    },
+    "unreachable": {
+      "message": "SnowSure could not be reached: {error}"
+    },
+    "resort_gone": {
+      "message": "SnowSure does not know this ski resort any more. Remove it and add it again."
     }
   }
 }

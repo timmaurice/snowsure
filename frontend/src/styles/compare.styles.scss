@@ -10,8 +10,10 @@ ha-card {
 
 .head {
   display: flex;
+  // The order goes below the title where both do not fit: it says how many days.
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 0 8px;
   margin-bottom: 8px;
   min-width: 0;
 }
@@ -95,6 +97,13 @@ ha-card {
   cursor: pointer;
 }
 
+// A slim card: the bar gives way to the resort's name and facts.
+@container (max-width: 400px) {
+  .row {
+    grid-template-columns: 20px minmax(0, 1fr) minmax(64px, 22%) 34px;
+  }
+}
+
 .rank {
   font-size: 0.85rem;
   font-weight: 600;
@@ -119,11 +128,12 @@ ha-card {
 .facts {
   display: flex;
   align-items: center;
-  gap: 6px;
+  // Wraps rather than cutting the avalanche icon off.
+  flex-wrap: wrap;
+  gap: 2px 6px;
   font-size: 0.75rem;
   color: var(--secondary-text-color);
   white-space: nowrap;
-  overflow: hidden;
 }
 
 .status {

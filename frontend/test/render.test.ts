@@ -9,7 +9,7 @@ type Card = LitElement & LovelaceCard;
 /** Mounts a card and returns a function that hands it the next `hass` and says whether it rendered. */
 async function mount(tag: string, hass: HomeAssistant): Promise<(next: HomeAssistant) => Promise<boolean>> {
   const card = document.createElement(tag) as Card;
-  card.setConfig({ type: `custom:${tag}`, device: DEVICE });
+  card.setConfig({ type: `custom:${tag}`, device: DEVICE, devices: [DEVICE] });
   document.body.appendChild(card);
   card.hass = hass;
   await card.updateComplete;
@@ -33,37 +33,40 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe.each(['snowsure-card', 'snowsure-compare-card'])('%s renders only for its own changes', (tag) => {
-  it('skips state changes of other entities', async () => {
-    const hass = makeHass();
-    const rendersFor = await mount(tag, hass);
-    const other = withState(hass, 'sensor.power', '231');
-    expect(await rendersFor(other)).toBe(false);
-    expect(await rendersFor(withState(other, 'sensor.matterhorn_score', '80'))).toBe(true);
-  });
+describe.each(['snowsure-card', 'snowsure-compare-card', 'snowsure-tile-card', 'snowsure-badge'])(
+  '%s renders only for its own changes',
+  (tag) => {
+    it('skips state changes of other entities', async () => {
+      const hass = makeHass();
+      const rendersFor = await mount(tag, hass);
+      const other = withState(hass, 'sensor.power', '231');
+      expect(await rendersFor(other)).toBe(false);
+      expect(await rendersFor(withState(other, 'sensor.matterhorn_score', '80'))).toBe(true);
+    });
 
-  it('renders when a SnowSure entity gets its first state', async () => {
-    const hass = makeHass();
-    const states = { ...hass.states };
-    delete states['sensor.matterhorn_score'];
-    const rendersFor = await mount(tag, { ...hass, states });
-    expect(await rendersFor(hass)).toBe(true);
-  });
+    it('renders when a SnowSure entity gets its first state', async () => {
+      const hass = makeHass();
+      const states = { ...hass.states };
+      delete states['sensor.matterhorn_score'];
+      const rendersFor = await mount(tag, { ...hass, states });
+      expect(await rendersFor(hass)).toBe(true);
+    });
 
-  it('renders for a new registry, device name, locale and language', async () => {
-    const hass = makeHass();
-    const rendersFor = await mount(tag, hass);
-    for (const next of [
-      { ...hass, entities: { ...hass.entities } },
-      { ...hass, devices: { ...hass.devices } },
-      { ...hass, locale: { ...hass.locale!, language: 'de' } },
-      { ...hass, language: 'de' },
-    ]) {
-      expect(await rendersFor(next)).toBe(true);
-      await rendersFor(hass);
-    }
-  });
-});
+    it('renders for a new registry, device name, locale and language', async () => {
+      const hass = makeHass();
+      const rendersFor = await mount(tag, hass);
+      for (const next of [
+        { ...hass, entities: { ...hass.entities } },
+        { ...hass, devices: { ...hass.devices } },
+        { ...hass, locale: { ...hass.locale!, language: 'de' } },
+        { ...hass, language: 'de' },
+      ]) {
+        expect(await rendersFor(next)).toBe(true);
+        await rendersFor(hass);
+      }
+    });
+  },
+);
 
 it('renders the resort card once a minute, so a bulletin can expire without a state change', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });

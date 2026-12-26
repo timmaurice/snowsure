@@ -127,7 +127,7 @@ describe('render', () => {
     expect(text(card, '.stat-label')).toEqual([
       'Valley',
       'Summit',
-      'New snow 24h',
+      'New snow last 24h',
       'Snow quality',
       'Runs open',
       'Lifts open',
