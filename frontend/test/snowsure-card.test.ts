@@ -357,6 +357,8 @@ describe('render', () => {
     // Pressing on the overview centres that spot, dragging moves along, release stops.
     const overview = dialog.querySelector<HTMLElement>('.cam-overview')!;
     overview.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+    // jsdom 31.3+ throws here: a dispatched event does not make a pointer active.
+    overview.setPointerCapture = vi.fn();
     const scrolled = vi.fn();
     Object.defineProperty(view, 'scrollWidth', { value: 3000 });
     Object.defineProperty(view, 'clientWidth', { value: 1000 });
